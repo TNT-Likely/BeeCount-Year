@@ -3,8 +3,10 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs'),
   path = require('node:path');
 const live = process.argv.includes('--live');
+const record = process.argv.includes('--readme');
+assert.ok(!(record && live), 'README images must come from the local sample.');
 const file = path.resolve(__dirname, '../public-site/index.html');
-const origin = 'https://beecount-year.pages.dev/';
+const origin = 'https://year.beejz.com/';
 async function check(browser, width, lang) {
   const p = await browser.newPage({
     viewport: { width, height: width < 600 ? 760 : 800 },
@@ -30,12 +32,20 @@ async function check(browser, width, lang) {
         : r.abort(),
     );
   const shot = async (name) => {
+    if (record && ['choose', 'review', 'map'].includes(name))
+      await p.screenshot({
+        path: path.resolve(__dirname, '../docs/demo/', name + '-' + lang + '.jpg'),
+        quality: 94,
+      });
     if (process.env.SHOTS)
       await p.screenshot({ path: path.join(process.env.SHOTS, name + '-' + width + '.jpg'), quality: 88 });
   };
   try {
     const response = await p.goto(origin + '#join');
     assert.equal(response.status(), 200);
+    assert.equal(await p.locator('link[rel="canonical"]').getAttribute('href'), origin);
+    assert.equal(await p.locator('meta[property="og:image"]').getAttribute('content'), origin + 'cover.jpg');
+    assert.equal(await p.locator('meta[property="og:url"]').getAttribute('content'), origin);
     if (live) {
       const headers = response.headers();
       assert.match(headers['content-security-policy'], /connect-src 'none'/);
@@ -151,12 +161,17 @@ async function check(browser, width, lang) {
     args: ['--disable-background-networking', '--disable-webgl'],
   });
   try {
-    for (const [w, l] of [
-      [1280, 'en'],
-      [390, 'zh-CN'],
-      [320, 'zh-TW'],
-    ])
-      await check(browser, w, l);
+    const cases = record
+      ? [
+          [390, 'en'],
+          [390, 'zh-CN'],
+        ]
+      : [
+          [1280, 'en'],
+          [390, 'zh-CN'],
+          [320, 'zh-TW'],
+        ];
+    for (const [w, l] of cases) await check(browser, w, l);
   } finally {
     await browser.close();
   }

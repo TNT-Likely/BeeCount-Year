@@ -29,3 +29,29 @@
     top: max(35px, 3%);
   }
 }
+#github {
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  outline-offset: 3px;
+}
+@container (max-width: 920px) {
+  #top:has(#github) .logo span {
+    display: none;
+  }
+}
+@container (max-width: 603px) {
+  #github img {
+    width: 17px;
+    height: 17px;
+  }
+}
+@container (max-width: 350px) {
+  #top:has(#github) {
+    left: 3%;
+    right: 3%;
+  }
+  #top:has(#github) #language {
+    max-width: 60px;
+  }
+}

@@ -39,14 +39,25 @@ def build(story):
         ).encode()
     ).decode()
     return (
-        template(public=story["source"] == "demo")
+        template(public_site="demo" if story["source"] == "demo" else None)
         .replace("@YEAR@", str(year))
         .replace("@LABEL@", label)
         .replace("@DATA@", data)
     )
 
 
-def template(*, extra_script="", public=False):
+def github_link():
+    # Inline the same mark as BeeCount. No icon request or referrer on navigation.
+    mark = base64.b64encode((ROOT / "assets/github.svg").read_bytes()).decode()
+    return (
+        '<a id="github" class="ico" href="https://github.com/TNT-Likely/BeeCount-Year" '
+        'target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer" '
+        'aria-label="GitHub · BeeCount-Year" title="GitHub · BeeCount-Year">'
+        f'<img alt="" src="data:image/svg+xml;base64,{mark}" width="20" height="20"></a>'
+    )
+
+
+def template(*, extra_script="", public_site=None):
     """Build only trusted resources. This function never opens a user data path."""
 
     def text(name):
@@ -57,7 +68,7 @@ def template(*, extra_script="", public=False):
 
     code = "\n".join(text(f"{part}.js") for part in PARTS)
     styles = ["launch.css", "journey.css", "local.css"]
-    if public:
+    if public_site:
         code += "\n" + text("public.js")
         styles.append("public.css")
     if extra_script:
@@ -70,6 +81,7 @@ def template(*, extra_script="", public=False):
         "HASH": digest,
         "DATA": "@DATA@",
         "BRAND": asset("logo.svg"),
+        "GITHUB": github_link() if public_site == "demo" else "",
         "MUSIC": asset("web.mp3"),
         "SKY": asset("clouds.webp"),
         "WORLD": asset("world.webp"),

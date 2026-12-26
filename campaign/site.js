@@ -6,7 +6,7 @@ const t = (en, cn, tw = cn) => (language === 'en' ? en : language === 'zh-TW' ? 
 const from64 = (s) => new TextDecoder().decode(Uint8Array.from(atob(s), (c) => c.charCodeAt(0)));
 const template = from64(el('storyTemplate').content.textContent);
 const sample = JSON.parse(from64(el('sample').content.textContent));
-const inviteURL = 'https://beecount-year.pages.dev/#join';
+const inviteURL = el('link').value;
 let playMusic = true,
   folded = false;
 let data = null,

@@ -83,7 +83,7 @@ poster = function () {
     line(L('Next year · ', '明年，想', '明年，想') + dreams[trail.dream].name, 358, 42);
     line(L('What does your year look like?', '你的这一年，是什么星球？', '你的這一年，是什麼星球？'), 1495, 54);
     c.drawImage(inviteMark, 600, 1550, 240, 240);
-    line('beecount-year.pages.dev', 1856, 34, '#e4e7f0');
+    line('@HOST@', 1856, 34, '#e4e7f0');
     $('#art').src = paper.toDataURL('image/png');
   } finally {
     ({ W, H, D, c, X, Y, U, sx, sy, dial, incline, T, speed, mobile } = saved);

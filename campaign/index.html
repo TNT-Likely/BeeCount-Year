@@ -8,10 +8,11 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-@HOSTHASH@' 'sha256-@PLAYERHASH@'; style-src 'unsafe-inline'; img-src data:; media-src data:; frame-src 'self'; form-action 'none'; object-src 'none'; base-uri 'none'; connect-src 'none'">
 <title>BeeCount Year · A Year in Orbit</title>
 <meta name="description" content="A year of spending, told in stars. Explore a fictional year or turn a BeeCount CSV into a 3D story entirely in your browser.">
+<link rel="canonical" href="https://@HOST@/">
 <meta property="og:title" content="What did your year look like in stars?">
 <meta property="og:description" content="Explore a year in orbit. Bring a BeeCount CSV or try the sample, then share a star map without your amounts.">
-<meta property="og:image" content="https://beecount-year.pages.dev/cover.jpg">
-<meta property="og:url" content="https://beecount-year.pages.dev/">
+<meta property="og:image" content="https://@HOST@/cover.jpg">
+<meta property="og:url" content="https://@HOST@/">
 <meta property="og:type" content="website">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:image/svg+xml;base64,@BRAND@">
@@ -24,6 +25,7 @@
     <button id="openImport" class="gold"></button>
     <button id="invite"></button>
     <select id="lang"><option value="en">EN</option><option value="zh-CN">简体</option><option value="zh-TW">繁體</option></select>
+    @GITHUB@
   </div>
 </header>
 <main id="view"></main>
@@ -52,7 +54,7 @@
 <dialog id="invitation">
   <button class="close" type="button">×</button><small>BEECOUNT YEAR</small><h1 id="ask"></h1>
   <p id="shareInfo"></p><img id="qr" width="156" height="156" alt="QR" src="data:image/png;base64,@QR@">
-  <input id="link" readonly aria-label="URL" value="https://beecount-year.pages.dev/#join">
+  <input id="link" readonly aria-label="URL" value="https://@HOST@/#join">
   <button class="gold wide" id="copyLink"></button><button class="wide" id="shareLink"></button>
   <p id="notice" role="status"></p>
 </dialog>

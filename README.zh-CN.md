@@ -2,7 +2,7 @@
 
 BeeCount 的离线 3D 年度账单播放器。App 和自建 Cloud 使用同一份无数据模板。个人也可以通过用户自己的 BeeCount Cloud MCP 只读工具汇总一个账本，生成可断网查看的单个 HTML。无需起 Web 服务，无需修改 App 或自建服务。
 
-[用我的 CSV 生成星球](https://beecount-year.pages.dev/?lang=zh-CN) · [English](README.md) · [在线演示](https://tnt-likely.github.io/BeeCount-Year/?lang=zh-CN) · [繁體中文](https://tnt-likely.github.io/BeeCount-Year/?lang=zh-TW)
+[用我的 CSV 生成星球](https://year.beejz.com/?lang=zh-CN) · [English](README.md) · [在线演示](https://tnt-likely.github.io/BeeCount-Year/?lang=zh-CN) · [繁體中文](https://tnt-likely.github.io/BeeCount-Year/?lang=zh-TW)
 
 [![实录，全部使用虚构数据](docs/demo/orbit.webp)](https://tnt-likely.github.io/BeeCount-Year/?lang=zh-CN)
 
@@ -12,11 +12,17 @@ BeeCount 的离线 3D 年度账单播放器。App 和自建 Cloud 使用同一�
 
 点顶部中央的箭头可以收起或展开工具栏，保留当前章节。公开站打开时尝试自动播放配乐。如果浏览器拦截，点一下画面即可开始。点声波按钮可静音或恢复，活动站内切换语言和导入账本均保留静音状态。
 
-从蜜蜂记账 App 或 Cloud 导出单个账本的 CSV，或解压完整备份中的 transactions.csv。在[活动站](https://beecount-year.pages.dev/?lang=zh-CN)点击「导入账本」，选择文件、币种、每月起始日和年份。支持简中、繁中和英文表头的 UTF-8 CSV，上限 12 MiB、10 万行。导入框可下载虚构样例。
+从蜜蜂记账 App 或 Cloud 导出单个账本的 CSV，或解压完整备份中的 transactions.csv。在[活动站](https://year.beejz.com/?lang=zh-CN)点击「导入账本」，选择文件、币种、每月起始日和年份。支持简中、繁中和英文表头的 UTF-8 CSV，上限 12 MiB、10 万行。导入框可下载虚构样例。
 
 文件仅在浏览器内存中处理。刷新或点「清除并退出」即可回到示例。按选定币种统计，跳过未来记录和转账。导出文件可能缺少不计统计标记、本位币折算或完整精度，核账请以原账本为准。
 
 活动站星图只展示年份、心愿和星球类型。邀请链接与二维码只打开新入口，不含个人数据。独立演示和私人离线版的星图另含记账天数及笔数。
+
+| 选择账本 | 核对币种和周期 | 保存星图、邀请好友 |
+| --- | --- | --- |
+| [![导入示例 CSV](docs/demo/choose-zh-CN.jpg)](https://year.beejz.com/?lang=zh-CN#join) | ![确认虚构账本的统计范围](docs/demo/review-zh-CN.jpg) | [![星图和邀请二维码](docs/demo/map-zh-CN.jpg)](https://year.beejz.com/?lang=zh-CN#join) |
+
+以上实录使用可下载的虚构 CSV，选取 2025 年、每月 10 日起算。点击网站顶部的 GitHub 图标可直接打开本仓库。
 
 ## 为 App 和 Cloud 构建
 
@@ -84,5 +90,7 @@ node tests/public-controls.cjs
 ```
 
 浏览器测试需要本机可解析的 `playwright-core` 及 Chrome。可用 `NODE_PATH` 和 `CHROME` 指定本机路径。默认测试公开合成演示。只有显式指定 --private 才会测试已生成的私人年报，只执行不含私人数值的断言，不截图。`--fixture` 单独使用合成样本，只在该模式保存测试场景截图。浏览器开启离线模式并检查外部请求、章节、海报和金额显隐。测试结果不代表原生 WebView 或实体手机验收。
+
+运行 `node tests/campaign.cjs --readme` 可以从本地虚构账本重新截取导入与分享界面。
 
 活动站只发布 `public-site/` 中通过合成数据校验的三个静态文件。GitHub Actions 在 main 上分别部署 GitHub Pages 演示和 Cloudflare Pages 活动站，部署后比对页面、分享封面及隐私响应头。Cloudflare 部署使用仓库变量 `CLOUDFLARE_ACCOUNT_ID` 和 `cloudflare-pages` 环境中的 `CLOUDFLARE_API_TOKEN`。可用 `node tests/campaign.cjs --live` 和 `node tests/public-controls.cjs --live` 在已部署的站点上复测。

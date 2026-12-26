@@ -9,9 +9,10 @@ import json
 import re
 
 from demo import sample, sample_rows
-from render import ROOT, template
+from render import ROOT, github_link, template
 
 DIR = ROOT / "campaign"
+PUBLIC_HOST = "year.beejz.com"
 
 
 def b64(data):
@@ -60,8 +61,13 @@ def sample_csv():
 
 def build_campaign():
     mark = b64((DIR / "invite.png").read_bytes())
-    extra = (DIR / "public-player.js").read_text().replace("@QR@", mark)
-    player = template(extra_script=extra, public=True)
+    extra = (
+        (DIR / "public-player.js")
+        .read_text()
+        .replace("@QR@", mark)
+        .replace("@HOST@", PUBLIC_HOST)
+    )
+    player = template(extra_script=extra, public_site="campaign")
     frame_hash = re.search("script-src 'sha256-([^']+)'", player)[1]
     story = sample()
     story["source"] = "sample"
@@ -69,11 +75,13 @@ def build_campaign():
         "@CSV@", b64(sample_csv())
     )
     args = dict(
+        HOST=PUBLIC_HOST,
         PLAYER=b64(player.encode()),
         SAMPLE=b64(json.dumps(story, ensure_ascii=False).encode()),
         SCRIPT=script,
         HOSTHASH=b64(hashlib.sha256(script.encode()).digest()),
         PLAYERHASH=frame_hash,
+        GITHUB=github_link(),
         BRAND=b64((ROOT / "assets/logo.svg").read_bytes()),
         QR=mark,
         CSS=(DIR / "site.css").read_text(),

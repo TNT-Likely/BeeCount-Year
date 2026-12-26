@@ -102,7 +102,7 @@ jobs:
     timeout-minutes: 8
     environment:
       name: cloudflare-pages
-      url: https://beecount-year.pages.dev/
+      url: https://year.beejz.com/
     concurrency:
       group: beecount-year-public
       cancel-in-progress: false
@@ -126,7 +126,7 @@ jobs:
         run: |
           for attempt in 1 2 3 4 5; do
             echo "Checking deployment ($attempt/5)"
-            url="https://beecount-year.pages.dev"
+            url="https://year.beejz.com"
             if curl -fsS --max-time 25 -D public-headers "$url/?v=$GITHUB_SHA" -o live.html &&
                cmp live.html public-site/index.html &&
                grep -qi "^content-security-policy: .*connect-src 'none'" public-headers &&

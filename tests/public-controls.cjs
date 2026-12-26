@@ -4,7 +4,7 @@ const path = require('node:path');
 const assert = require('node:assert/strict');
 const live = process.argv.includes('--live');
 const urls = {
-  campaign: 'https://beecount-year.pages.dev/',
+  campaign: 'https://year.beejz.com/',
   demo: 'https://tnt-likely.github.io/BeeCount-Year/',
 };
 
@@ -51,6 +51,28 @@ async function check(browser, mode, automatic, hostFirst = false) {
     const page = await p.goto(urls[mode]);
     assert.equal(page.status(), 200);
     await player.locator('#start').waitFor();
+    const github = p.locator('#github');
+    await github.waitFor();
+    const link = await github.evaluate(async (a) => {
+      await a.firstElementChild.decode();
+      const rect = a.getBoundingClientRect();
+      return [
+        a.href,
+        a.target,
+        a.rel,
+        a.referrerPolicy,
+        a.firstElementChild.src.startsWith('data:image/svg+xml;base64,'),
+        rect.right <= innerWidth && rect.left >= 0,
+      ];
+    });
+    assert.deepEqual(link, [
+      'https://github.com/TNT-Likely/BeeCount-Year',
+      '_blank',
+      'noopener noreferrer',
+      'no-referrer',
+      true,
+      true,
+    ]);
     if (automatic) await playing();
     else await silent();
     if (hostFirst) {
@@ -62,12 +84,14 @@ async function check(browser, mode, automatic, hostFirst = false) {
     await header.waitFor({ state: 'hidden' });
     if (campaign) await p.locator('header').waitFor({ state: 'hidden' });
     await playing();
+    assert.equal(await github.isVisible(), false);
     assert.equal(await fold.getAttribute('aria-expanded'), 'false');
     await player.locator('#start').click();
     await player.locator('#chooseMemory').waitFor();
     await fold.press('Enter');
     await header.waitFor();
     if (campaign) await p.locator('header').waitFor();
+    await github.waitFor();
     assert.equal(await fold.getAttribute('aria-expanded'), 'true');
     await sound.click();
     await silent();
