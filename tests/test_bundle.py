@@ -26,3 +26,10 @@ class DistributionTest(unittest.TestCase):
         self.assertNotIn("toggleTop", html)
         self.assertNotIn("activate-music", html)
         self.assertLess(len(files["player.html"]), 1500000)
+
+    def test_embedded_header_and_entry(self):
+        html = outputs()["player.html"].decode()
+        self.assertIn("R.source === 'app' || R.source === 'web'", html)
+        self.assertIn("#universe.embedded #top .logo", html)
+        self.assertIn("embedded && R.invited === true", html)
+        self.assertIn("annual-story-ready", html)

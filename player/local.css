@@ -184,3 +184,12 @@
     padding: 0 17px;
   }
 }
+
+/* App and Cloud already provide their own header and close button. */
+#universe.embedded #top .logo,
+#universe.embedded #top .panel .demo {
+  display: none;
+}
+#universe.embedded #top {
+  justify-content: flex-end;
+}

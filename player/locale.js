@@ -3,6 +3,8 @@ const R = JSON.parse(
   new TextDecoder().decode(Uint8Array.from(atob($('#story').textContent), (c) => c.charCodeAt(0))),
 );
 const demo = R.source === 'demo';
+const embedded = R.source === 'app' || R.source === 'web';
+root.classList.toggle('embedded', embedded);
 const requested = demo ? new URLSearchParams(location.search).get('lang') : R.locale;
 const locale = ['zh-CN', 'zh-TW'].includes(requested) ? requested : 'en';
 const english = locale === 'en';
