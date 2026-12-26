@@ -2,7 +2,7 @@
 
 [![Build and publish](https://github.com/TNT-Likely/BeeCount-Year/actions/workflows/pages.yml/badge.svg)](https://github.com/TNT-Likely/BeeCount-Year/actions/workflows/pages.yml)
 
-**[Explore the live demo](https://tnt-likely.github.io/BeeCount-Year/)** · [简体中文演示](https://tnt-likely.github.io/BeeCount-Year/?lang=zh-CN) · [繁體中文示範](https://tnt-likely.github.io/BeeCount-Year/?lang=zh-TW) · [中文文档](README.zh-CN.md) · [Downloads](https://github.com/TNT-Likely/BeeCount-Year/releases)
+**[Make your own orbit](https://beecount-year.pages.dev/)** · [Try the demo](https://tnt-likely.github.io/BeeCount-Year/) · [简体中文演示](https://tnt-likely.github.io/BeeCount-Year/?lang=zh-CN) · [繁體中文示範](https://tnt-likely.github.io/BeeCount-Year/?lang=zh-TW) · [中文文档](README.zh-CN.md) · [Downloads](https://github.com/TNT-Likely/BeeCount-Year/releases)
 
 What would your year look like as a solar system? Pick a ticket, visit a day on the calendar, and see your spending categories turn into planets. At the end of the trip, take home a star map with your wish for next year.
 
@@ -13,6 +13,15 @@ The recording and phone screenshots come from the running player. All **1,053 en
 | Pick a day | Explore spending | Take a star map home |
 | --- | --- | --- |
 | ![Ticket](docs/demo/ticket.jpg) | ![Spending planets](docs/demo/gravity.jpg) | ![Finale](docs/demo/home.jpg) |
+
+## Bring your own CSV
+
+[Open the independent site](https://beecount-year.pages.dev/) and choose **Import CSV**. Export one ledger from BeeCount App or Cloud, or extract `transactions.csv` from a full backup. Choose your currency, monthly start day and year. Include the previous year in the export to compare periods.
+
+- The site reads UTF-8 CSV with English, Simplified Chinese or Traditional Chinese headers. It accepts up to 12 MiB and 100,000 rows. A sample CSV is available in the import dialog.
+- The browser processes the file in memory. No file upload, login, local storage or analytics. Reload or choose **Clear & exit** to return to the fictional demo. The site ignores notes, accounts, tags and attachments.
+- Each story covers a single currency and uses the dates in the export. Transfers and future entries are skipped. CSV exports may lack the app’s exclusion flags, conversion amounts or full precision. Use an integrated report for reconciliation.
+- A public star map shows the year, a wish and an orbit type. Its QR and the [invitation](https://beecount-year.pages.dev/#join) both open a fresh start with no private data. The separate demo and the private CLI use a different poster that includes counts.
 
 ## Try it
 
@@ -55,10 +64,16 @@ python3 -m unittest discover -s tests
 python3 bundle.py
 python3 demo.py
 python3 tests/check_public.py
+python3 campaign.py
+python3 tests/check_campaign.py
+node --test tests/csv.test.cjs
 npm install --no-save --ignore-scripts playwright-core@1.63.0
 node tests/browser.cjs --demo
+node tests/campaign.cjs
 ~~~
 
 Set `CHROME` to a Chrome executable outside macOS. Run `node tests/record.cjs` with `img2webp` installed to regenerate the README media from the offline fictional demo.
 
 [GitHub Actions](.github/workflows/pages.yml) tests each pull request. Changes to `main` deploy the verified demo to Pages. A `v*` tag publishes the standalone demo, host files and checksums as a GitHub Release. The workflow has no connection to a BeeCount account.
+
+The independent site builds as the `public-campaign` artifact. GitHub Actions can deploy it to Cloudflare Pages on main when the repository variable `CLOUDFLARE_ACCOUNT_ID` and the environment secret `CLOUDFLARE_API_TOKEN` are configured. With local Wrangler credentials, verify the downloaded artifact with `python3 tests/check_campaign.py public-site` before running `wrangler pages deploy public-site --project-name beecount-year --branch main`.

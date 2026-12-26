@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#050915">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-@HOSTHASH@' 'sha256-@PLAYERHASH@'; style-src 'unsafe-inline'; img-src data:; media-src data:; frame-src 'self'; form-action 'none'; object-src 'none'; base-uri 'none'; connect-src 'none'">
+<title>BeeCount Year · A Year in Orbit</title>
+<meta name="description" content="A year of spending, told in stars. Explore a fictional year or turn a BeeCount CSV into a 3D story entirely in your browser.">
+<meta property="og:title" content="What did your year look like in stars?">
+<meta property="og:description" content="Explore a year in orbit. Bring a BeeCount CSV or try the sample, then share a star map without your amounts.">
+<meta property="og:image" content="https://beecount-year.pages.dev/cover.jpg">
+<meta property="og:url" content="https://beecount-year.pages.dev/">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml;base64,@BRAND@">
+<style>@CSS@</style>
+</head>
+<body>
+<header>
+  <div id="brand"><img alt="" src="data:image/svg+xml;base64,@BRAND@"><b>BeeCount</b><span>Year</span></div>
+  <div id="controls">
+    <button id="openImport" class="gold"></button>
+    <button id="invite"></button>
+    <select id="lang"><option value="en">EN</option><option value="zh-CN">简体</option><option value="zh-TW">繁體</option></select>
+  </div>
+</header>
+<main id="view"></main>
+<dialog id="import">
+  <button class="close" type="button">×</button>
+  <small id="eyebrow"></small><h1 id="heading"></h1>
+  <p id="privacy"></p>
+  <div id="choose">
+    <label id="drop"><span class="fileIcon">↑</span><strong id="fileLabel"></strong><span id="fileHelp"></span>
+    <input id="file" type="file" accept=".csv,text/csv"></label>
+    <div class="between"><button id="example"></button><button id="try"></button></div>
+    <details><summary id="how"></summary><p id="export"></p></details>
+  </div>
+  <div id="options" hidden>
+    <div class="fields">
+      <label><span id="currencyLabel"></span><select id="currency"></select></label>
+      <label><span id="cycleLabel"></span><select id="cycle"></select></label>
+      <label><span id="yearLabel"></span><select id="year"></select></label>
+    </div>
+    <p id="counts"></p><p id="limits"></p>
+    <button class="gold wide" id="create"></button>
+    <button class="wide" id="replace"></button>
+  </div>
+  <p role="alert" id="error" hidden></p>
+</dialog>
+<dialog id="invitation">
+  <button class="close" type="button">×</button><small>BEECOUNT YEAR</small><h1 id="ask"></h1>
+  <p id="shareInfo"></p><img id="qr" width="156" height="156" alt="QR" src="data:image/png;base64,@QR@">
+  <input id="link" readonly aria-label="URL" value="https://beecount-year.pages.dev/#join">
+  <button class="gold wide" id="copyLink"></button><button class="wide" id="shareLink"></button>
+  <p id="notice" role="status"></p>
+</dialog>
+<template id="storyTemplate">@PLAYER@</template>
+<template id="sample">@SAMPLE@</template>
+<script>@SCRIPT@</script>
+</body></html>

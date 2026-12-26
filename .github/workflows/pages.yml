@@ -31,11 +31,15 @@ jobs:
           (cd dist && sha256sum -c SHA256SUMS)
           python demo.py
           python tests/check_public.py
+          python campaign.py
+          python tests/check_campaign.py
+          node --test tests/csv.test.cjs
       - name: Verify the offline experience in Chrome
         run: |
           npm install --no-save --ignore-scripts --no-audit --no-fund playwright-core@1.63.0
           export CHROME="$(command -v google-chrome)"
           node tests/browser.cjs --demo
+          node tests/campaign.cjs
           STORY_LANG=zh-CN node tests/browser.cjs --demo --webgl --motion
           STORY_LANG=zh-TW node tests/browser.cjs --demo --webgl --motion
       - uses: actions/upload-artifact@v4
@@ -46,6 +50,11 @@ jobs:
             dist/annual_story.py
             dist/SHA256SUMS
             site/index.html
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: public-campaign
+          path: public-site/
           if-no-files-found: error
       - uses: actions/upload-pages-artifact@v3
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
@@ -83,6 +92,29 @@ jobs:
             sleep 5
           done
           exit 1
+  cloudflare:
+    needs: verify
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && vars.CLOUDFLARE_ACCOUNT_ID != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    environment: cloudflare-pages
+    concurrency:
+      group: beecount-year-public
+      cancel-in-progress: false
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: public-campaign
+          path: public-site
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Publish the tested campaign
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          WRANGLER_SEND_METRICS: 'false'
+        run: npx --yes wrangler@4.86.0 pages deploy public-site --project-name beecount-year --branch main --commit-hash "$GITHUB_SHA"
   release:
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
     needs: verify

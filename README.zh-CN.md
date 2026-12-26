@@ -2,11 +2,19 @@
 
 BeeCount 的离线 3D 年度账单播放器。App 和自建 Cloud 使用同一份无数据模板。个人也可以通过用户自己的 BeeCount Cloud MCP 只读工具汇总一个账本，生成可断网查看的单个 HTML。无需起 Web 服务，无需修改 App 或自建服务。
 
-[English](README.md) · [在线演示](https://tnt-likely.github.io/BeeCount-Year/?lang=zh-CN) · [繁體中文](https://tnt-likely.github.io/BeeCount-Year/?lang=zh-TW)
+[用我的 CSV 生成星球](https://beecount-year.pages.dev/?lang=zh-CN) · [English](README.md) · [在线演示](https://tnt-likely.github.io/BeeCount-Year/?lang=zh-CN) · [繁體中文](https://tnt-likely.github.io/BeeCount-Year/?lang=zh-TW)
 
 [![实录，全部使用虚构数据](docs/demo/orbit.webp)](https://tnt-likely.github.io/BeeCount-Year/?lang=zh-CN)
 
 演示中的 1,053 笔收支和 265 个记账日全部由程序生成。可以直接选择一张票根，沿着星轨去看那一天，最后带回一张不含金额的星图。
+
+## 公开活动站
+
+从蜜蜂记账 App 或 Cloud 导出单个账本的 CSV，或解压完整备份中的 transactions.csv。在[活动站](https://beecount-year.pages.dev/?lang=zh-CN)点击「导入账本」，选择文件、币种、每月起始日和年份。支持简中、繁中和英文表头的 UTF-8 CSV，上限 12 MiB、10 万行。导入框可下载虚构样例。
+
+文件仅在浏览器内存中处理。刷新或点「清除并退出」即可回到示例。按选定币种统计，跳过未来记录和转账。导出文件可能缺少不计统计标记、本位币折算或完整精度，核账请以原账本为准。
+
+活动站星图只展示年份、心愿和星球类型。邀请链接与二维码只打开新入口，不含个人数据。独立演示和私人离线版的星图另含记账天数及笔数。
 
 ## 为 App 和 Cloud 构建
 

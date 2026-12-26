@@ -46,7 +46,7 @@ def build(story):
     )
 
 
-def template():
+def template(*, extra_script=""):
     """Build only trusted resources. This function never opens a user data path."""
 
     def text(name):
@@ -56,6 +56,8 @@ def template():
         return base64.b64encode((ROOT / "assets" / name).read_bytes()).decode()
 
     code = "\n".join(text(f"{part}.js") for part in PARTS)
+    if extra_script:
+        code += "\n" + extra_script
     digest = base64.b64encode(hashlib.sha256(code.encode()).digest()).decode()
     mapping = {
         "YEAR": "@YEAR@",

@@ -24,3 +24,9 @@
 !/docs/demo/
 !/docs/demo/*.webp
 !/docs/demo/*.jpg
+!/campaign/
+!/campaign/*.js
+!/campaign/site.css
+!/campaign/index.html
+!/campaign/cover.jpg
+!/campaign/invite.png
