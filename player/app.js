@@ -69,7 +69,7 @@ function layout() {
 }
 function fit() {
   const solo =
-    self === top && !getComputedStyle(document.documentElement).getPropertyValue('--background').trim();
+    (self === top || R.source === 'web') && !getComputedStyle(document.documentElement).getPropertyValue('--background').trim();
   if (solo || screenFit || document.fullscreenElement) {
     root.style.height = (screenFit && !solo ? 820 : max(innerHeight, innerWidth < 604 ? 635 : 535)) + 'px';
     root.classList.add('standalone');
@@ -508,6 +508,10 @@ $('#restart').onclick = () => {
   resetTrip();
 };
 $('#save').onclick = () => {
+  if (R.source === 'app') {
+    window.YearPoster?.postMessage($('#art').src);
+    return;
+  }
   const a = document.createElement('a');
   a.download = 'BeeCount-' + R.year + '-Lightyear.png';
   a.href = $('#art').src;

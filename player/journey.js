@@ -34,7 +34,7 @@ const peakDayCount = max(...R.days, 1),
   active = R.active,
   days = R.monthlyDays;
 const startIx = R.days.findIndex((v) => v > 0),
-  endIx = R.days.findLastIndex((v) => v > 0);
+  endIx = R.days.length - 1 - [...R.days].reverse().findIndex((v) => v > 0);
 let recordRun = 0,
   lastDay = 0,
   run = 0,

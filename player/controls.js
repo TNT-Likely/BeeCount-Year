@@ -30,7 +30,19 @@ function setupJourney() {
     ' 日为统计起点。' +
     (R.missing ? '部分外币缺少折算，已隐藏金额。' : '按账本本位币汇总。');
   $('#origin').textContent =
-    R.source === 'cloud' ? '自建 BeeCount Cloud · 本地快照' : '合成测试 · 非真实账本';
+    {
+      app: 'BeeCount App · 本机账本',
+      web: '自建 BeeCount Cloud · 当前账本',
+      cloud: '自建 BeeCount Cloud · 本地快照',
+      test: '合成测试 · 非真实账本',
+    }[R.source];
+  if (R.source === 'app' || R.source === 'web') {
+    $('#privacy').textContent = '金额默认隐藏，切到后台会重新遮挡。播放器只使用当前账本的年度汇总。分享前请检查星图中的笔数、天数和心愿。';
+  }
+  if (R.source === 'app') {
+    $('#expand').hidden = true;
+    $('#save').innerHTML = icon('save') + ' 分享星图';
+  }
   const shape =
     '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/><path d="M9 6h12M9 12h12M9 18h12"/></svg>';
   $('#mapBtn').insertAdjacentHTML('afterbegin', shape + '<span>章节</span>');
@@ -84,6 +96,7 @@ function setupJourney() {
 init()
   .then(() => {
     $('#boot').hidden = true;
+    if (R.source === 'app') window.YearPoster?.postMessage('ready');
   })
   .catch(() => {
     $('#boot span').innerHTML = '未能加载画面，请刷新重试。';

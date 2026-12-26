@@ -11,8 +11,7 @@ from pathlib import Path
 import tempfile
 import sys
 
-from cloud import Reader, Problem
-from report import from_cloud
+from cloud import Reader, Problem, from_cloud
 
 HOME = Path.home() / "Library" / "Application Support" / "BeeCount" / "YearLocal"
 SOURCE = Path(__file__).resolve().parent

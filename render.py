@@ -8,19 +8,13 @@ import json
 from pathlib import Path
 import re
 
-from cloud import Problem
+from report import Problem
 
 ROOT = Path(__file__).resolve().parent
 PARTS = ("engine", "stage", "journey", "spaces", "room", "chapters", "app", "controls")
 
 
 def build(story):
-    def text(name):
-        return (ROOT / "player" / name).read_text()
-
-    def asset(name):
-        return base64.b64encode((ROOT / "assets" / name).read_bytes()).decode()
-
     if story["schema"] != 1 or story["source"] not in {"cloud", "test"}:
         raise Problem("输入不是本版本的年报。")
     if sum(story["days"]) != story["entries"] or len(story["days"]) not in (365, 366):
@@ -32,14 +26,31 @@ def build(story):
             story, ensure_ascii=False, allow_nan=False, separators=(",", ":")
         ).encode()
     ).decode()
+    return (
+        template()
+        .replace("@YEAR@", str(year))
+        .replace("@LABEL@", label)
+        .replace("@DATA@", data)
+    )
+
+
+def template():
+    """Build only trusted resources. This function never opens a user data path."""
+
+    def text(name):
+        return (ROOT / "player" / name).read_text()
+
+    def asset(name):
+        return base64.b64encode((ROOT / "assets" / name).read_bytes()).decode()
+
     code = "\n".join(text(f"{part}.js") for part in PARTS)
     digest = base64.b64encode(hashlib.sha256(code.encode()).digest()).decode()
     mapping = {
-        "YEAR": str(year),
-        "LABEL": label,
+        "YEAR": "@YEAR@",
+        "LABEL": "@LABEL@",
         "SCRIPT": code,
         "HASH": digest,
-        "DATA": data,
+        "DATA": "@DATA@",
         "BRAND": asset("logo.svg"),
         "MUSIC": asset("web.mp3"),
         "SKY": asset("clouds.webp"),

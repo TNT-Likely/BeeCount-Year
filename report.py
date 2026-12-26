@@ -3,13 +3,19 @@
 from __future__ import annotations
 
 import calendar
+import re
 from collections import Counter, defaultdict
 from datetime import datetime, timedelta, timezone
-from decimal import Decimal, ROUND_HALF_UP
-import re
+from decimal import ROUND_HALF_UP, Decimal
 from zoneinfo import ZoneInfo
 
-from cloud import Problem
+
+class Problem(Exception):
+    """Safe message without input records, third-party responses or credentials."""
+
+
+class EmptyYear(Problem):
+    """This period has no eligible transactions."""
 
 
 def bounds(year, start_day, zone, now):
@@ -19,7 +25,7 @@ def bounds(year, start_day, zone, now):
     stop = start.replace(year=year + 1)
     cutoff = min(stop, now.astimezone(zone))
     if cutoff <= start:
-        raise Problem("这个统计年还没开始。")
+        raise EmptyYear("这个统计年还没开始。")
     prior_start = start.replace(year=year - 1)
     last = calendar.monthrange(cutoff.year - 1, cutoff.month)[1]
     prior_cutoff = cutoff.replace(year=cutoff.year - 1, day=min(cutoff.day, last))
@@ -79,7 +85,9 @@ def rollup(rows, ledger, categories, year, zone_name, now, source):
         if kind not in ("income", "expense") or row.get("exclude_from_stats"):
             stats["excluded"] += 1
             continue
-        at = datetime.fromisoformat(row["happened_at"].replace("Z", "+00:00"))
+        at = row["happened_at"]
+        if not isinstance(at, datetime):
+            at = datetime.fromisoformat(at.replace("Z", "+00:00"))
         if at.tzinfo is None:
             at = at.replace(tzinfo=timezone.utc)
         at = at.astimezone(zone)
@@ -125,7 +133,7 @@ def rollup(rows, ledger, categories, year, zone_name, now, source):
     ):
         raise Problem("本地汇总交叉核对失败。")
     if not sum(daily):
-        raise Problem("所选账本本年度没有可计入统计的收支。")
+        raise EmptyYear("所选账本本年度没有可计入统计的收支。")
     if max(*sums, *prior) > (1 << 52):
         raise Problem("合计超出浏览器的安全精度范围。")
 
@@ -161,32 +169,3 @@ def rollup(rows, ledger, categories, year, zone_name, now, source):
         else None,
     )
     return payload, stats
-
-
-def from_cloud(reader, ledger_name, year, zone_name, now):
-    reader.initialize()
-    ledger, n = reader.choose(ledger_name)
-    print(f"Cloud 连接成功，{n} 个可见账本，已选取一个。", flush=True)
-    zone = ZoneInfo(zone_name)
-    prev, _, start, cutoff, _ = bounds(
-        year, int(ledger.get("month_start_day") or 1), zone, now
-    )
-    key = ledger["id"]
-    check = next(reader.transactions(key, start, cutoff, summary_only=True))
-    if not check["count"]:
-        raise Problem("首选或指定账本在本年度没有记录。请指定其他账本。")
-    categories = reader.categories(key)
-    result, stats = rollup(
-        reader.transactions(key, prev, cutoff),
-        ledger,
-        categories,
-        year,
-        zone_name,
-        now,
-        "cloud",
-    )
-    if check["revision"] is not None and reader.revision != check["revision"]:
-        raise Problem("读取期间账本发生更改，请稍后再试。")
-    if result["entries"] > check["count"]:
-        raise Problem("服务端笔数与日期范围不一致。")
-    return result, stats

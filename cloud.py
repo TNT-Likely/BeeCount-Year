@@ -10,9 +10,9 @@ import time
 from decimal import Decimal
 from urllib.parse import urlsplit
 
+from zoneinfo import ZoneInfo
 
-class Problem(Exception):
-    """Safe human-readable failure, with no third-party response or credentials."""
+from report import Problem, bounds, rollup
 
 
 ALLOWED_TOOLS = frozenset(
@@ -271,3 +271,32 @@ class Reader:
         if sum(l["id"] == matches[0]["id"] for l in ledgers) != 1:
             raise Problem("有多个账本的标识相同，需核实后再生成。")
         return matches[0], len(ledgers)
+
+
+def from_cloud(reader, ledger_name, year, zone_name, now):
+    reader.initialize()
+    ledger, n = reader.choose(ledger_name)
+    print(f"Cloud 连接成功，{n} 个可见账本，已选取一个。", flush=True)
+    zone = ZoneInfo(zone_name)
+    prev, _, start, cutoff, _ = bounds(
+        year, int(ledger.get("month_start_day") or 1), zone, now
+    )
+    key = ledger["id"]
+    check = next(reader.transactions(key, start, cutoff, summary_only=True))
+    if not check["count"]:
+        raise Problem("首选或指定账本在本年度没有记录。请指定其他账本。")
+    categories = reader.categories(key)
+    result, stats = rollup(
+        reader.transactions(key, prev, cutoff),
+        ledger,
+        categories,
+        year,
+        zone_name,
+        now,
+        "cloud",
+    )
+    if check["revision"] is not None and reader.revision != check["revision"]:
+        raise Problem("读取期间账本发生更改，请稍后再试。")
+    if result["entries"] > check["count"]:
+        raise Problem("服务端笔数与日期范围不一致。")
+    return result, stats

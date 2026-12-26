@@ -1,8 +1,23 @@
 # BeeCount Year · 一笔一光年
 
-独立的本地年报原型。通过用户自己的 BeeCount Cloud MCP 只读工具汇总一个账本，生成可断网查看的单个 HTML。无需起 Web 服务，无需修改 App 或自建服务。
+BeeCount 的离线 3D 年度账单播放器。App 和自建 Cloud 使用同一份无数据模板。个人也可以通过用户自己的 BeeCount Cloud MCP 只读工具汇总一个账本，生成可断网查看的单个 HTML。无需起 Web 服务，无需修改 App 或自建服务。
 
-## 查看与更新
+## 为 App 和 Cloud 构建
+
+用 Python 3.10 或以上版本运行以下命令，无需访问账本或联网。
+
+~~~sh
+python3 bundle.py
+(cd dist && shasum -a 256 -c SHA256SUMS)
+~~~
+
+- 将 `dist/player.html` 分别放到 App 的 `assets/year/player.html` 和 Cloud 的 `frontend/apps/web/src/annual-story/player.html`。Cloud 还需复制 `dist/annual_story.py` 到 `src/annual_story.py`。两个仓库均随源码固定文件和上游版本，构建时无须访问 GitHub。
+- 宿主只替换三种标记。年份 `@YEAR@` 取整数，`@LABEL@` 取固定来源说明，`@DATA@` 取年度汇总 JSON 的 UTF-8 Base64。用户输入不可直接拼入 HTML 或脚本。脚本由 CSP 哈希锁定，禁止联网。
+- 汇总格式见 `report.py` 的 `rollup` 和 `tests/fixture.py`。schema 为 1，source 为 app、web、cloud 或 test。日期为本地日历日，金额为最小单位的十进制整数字符串。没有有效收支时由宿主展示空态。
+- App 用系统 WebView 载入内存 HTML，YearPoster 通道只发送 ready 和用户点选的 PNG。Cloud 通过不允许同源访问的沙盒 iframe 展示。两个宿主都不会向播放器传递登录令牌。当前故事正文使用简体中文。
+- `dist/` 只有无数据模板、纯统计模块和校验文件。请勿用个人模式的 HTML 或 JSON 覆盖这些文件。
+
+## 个人模式的查看与更新
 
 - macOS 在 Finder 双击「打开年报.command」即可查看已生成的 2026 年报。也可以用 Chrome 或 Safari 直接打开生成的 HTML。
 - 首屏点「进入我的 2026」顺序观看，也可点左下角「章节」跳转。上下方向键切幕，左右方向键切换选项。点右上角眼睛临时查看金额，切到后台后重新遮挡。
@@ -35,7 +50,7 @@ python3 year.py --year 2026 --zone Asia/Shanghai
 - `story-2026.json` 保存私人汇总，用于离线迭代。
 - `BeeCount-2026.html` 是含同一份汇总的完整离线文件。
 
-这两个文件都未加密。金额遮挡仅用于防止旁人看到屏幕。任何得到文件的人都可以读出汇总、一级分类名和记账日期。若需清除，请一起删除两个文件。图片下载副本由用户另外管理。项目没有配置远端。
+这两个文件都未加密。金额遮挡仅用于防止旁人看到屏幕。任何得到文件的人都可以读出汇总、一级分类名和记账日期。若需清除，请一起删除两个文件。图片下载副本由用户另外管理。公开仓库只包含源码、播放器素材与合成测试。
 
 ## 开发验证
 
@@ -48,4 +63,4 @@ node tests/browser.cjs --webgl --motion
 
 浏览器测试需要本机可解析的 `playwright-core` 及 Chrome。可用 `NODE_PATH` 和 `CHROME` 指定本机路径。默认测试生成的真实年报，只执行不含私人数值的断言，不截图。`--fixture` 单独使用合成样本，只在该模式保存截图。浏览器开启离线模式并检查外部请求、章节、海报和金额显隐。测试结果不代表原生 WebView 或实体手机验收。
 
-后续产品化可从独立播放器导出固定版本的 App 离线包和自建 Cloud 静态资源。官方公网构建需单独接入访客数据来源，不能使用这里生成的私人产物。
+官方公网活动需单独接入访客数据来源，不能使用个人模式的产物。
