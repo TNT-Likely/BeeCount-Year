@@ -77,8 +77,8 @@ def rollup(rows, ledger, categories, year, zone_name, now, source):
     monthly_days = [0] * 12
     daily = [0] * (stop.date() - start.date()).days
     clock = [0] * 24
-    groups = defaultdict(lambda: [0, 0])
-    stats = Counter()
+    groups: dict[str, list[int]] = defaultdict(lambda: [0, 0])
+    stats: Counter[str] = Counter()
     for row in rows:
         stats["fetched"] += 1
         kind = row["tx_type"]

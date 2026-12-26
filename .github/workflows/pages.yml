@@ -68,6 +68,21 @@ jobs:
     steps:
       - id: publish
         uses: actions/deploy-pages@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: beecount-year
+      - name: Compare the live page with the exact synthetic build
+        env:
+          PAGE_URL: ${{ steps.publish.outputs.page_url }}
+        run: |
+          for attempt in 1 2 3 4 5; do
+            if curl -fsSL --max-time 20 "$PAGE_URL?revision=$GITHUB_SHA" -o served.html && cmp site/index.html served.html; then
+              sha256sum served.html
+              exit 0
+            fi
+            sleep 5
+          done
+          exit 1
   release:
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
     needs: verify
