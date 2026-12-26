@@ -34,6 +34,7 @@ python3 bundle.py
 ~~~
 
 - 将 `dist/player.html` 分别放到 App 的 `assets/year/player.html` 和 Cloud 的 `frontend/apps/web/src/annual-story/player.html`。Cloud 还需复制 `dist/annual_story.py` 到 `src/annual_story.py`。两个仓库均随源码固定文件和上游版本，构建时无须访问 GitHub。
+- 宿主将汇总中的 `source` 设为 `app` 或 `web`，播放器隐藏重复标志，默认静音。从跨年邀请进入时额外传入 `invited: true`，跳过片头。就绪信号为 App 的 `YearPoster` 消息 `ready` 或网页父窗口收到的 `annual-story-ready`，均不带账务数据。网页接收方须校验消息来自当前播放器窗口。
 - 宿主只替换三种标记。年份 `@YEAR@` 取整数，`@LABEL@` 取固定来源说明，`@DATA@` 取年度汇总 JSON 的 UTF-8 Base64。用户输入不可直接拼入 HTML 或脚本。脚本由 CSP 哈希锁定，禁止联网。
 - 汇总格式见 `report.py` 的 `rollup` 和 `tests/fixture.py`。schema 为 1，source 为 app、web、cloud 或 test。日期为本地日历日，金额为最小单位的十进制整数字符串。没有有效收支时由宿主展示空态。
 - App 用系统 WebView 载入内存 HTML，YearPoster 通道只发送 ready 和用户点选的 PNG。Cloud 通过不允许同源访问的沙盒 iframe 展示。两个宿主都不会向播放器传递登录令牌。播放器支持英文、简体中文和繁體中文，未指定时使用英文。

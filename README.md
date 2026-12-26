@@ -55,6 +55,8 @@ python3 bundle.py
 
 The host supplies an integer `@YEAR@`, a fixed `@LABEL@`, and `@DATA@` containing Base64-encoded UTF-8 JSON. See [the schema producer](report.py) and [the synthetic example](demo.py). Use `locale` values `en`, `zh-CN` or `zh-TW`. Keep tokens, notes, account names, attachments and transaction IDs out of the document. The player blocks network requests and uses a hash-pinned script.
 
+Embedded hosts set `source` to `app` or `web`. The player hides its own logo and starts muted. Set `invited: true` only when opening from a year-end invitation to skip the cover. A ready player sends `ready` through `YearPoster` in the App or `annual-story-ready` to the parent window on the Web. Check the iframe window before handling that signal. Neither message includes report data.
+
 The story follows the ledger’s monthly start day. It excludes transfers, excluded entries and future transactions. Fewer than 30 entries give a five-chapter trip. If a currency conversion is missing, the story keeps entry counts and hides incomplete totals.
 
 ## Private local reports
@@ -75,6 +77,7 @@ python3 tests/check_campaign.py
 node --test tests/csv.test.cjs
 npm install --no-save --ignore-scripts playwright-core@1.63.0
 node tests/browser.cjs --demo
+node tests/embedded.cjs
 node tests/campaign.cjs
 node tests/public-controls.cjs
 ~~~

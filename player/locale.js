@@ -43,6 +43,7 @@ function localize() {
     '僅含筆數、天數及心願，不含金額。',
   );
   $('#restart').textContent = L('Replay', '重新启程', '重新啟程');
+  if (embedded) $('#mapTitle').previousElementSibling.textContent = year;
   $('#mapTitle').textContent = L('Your route', '这一年的航线', '這一年的航線');
   $('.mapFoot span').textContent = demo
     ? label

@@ -420,7 +420,10 @@ function keyAction(e) {
   }
   if (e.target?.matches?.('input[type=range]') && ['ArrowLeft', 'ArrowRight'].includes(e.key)) return;
   if (!card.hidden) {
-    if (e.key === 'Escape') closePoster();
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      closePoster();
+    }
     if (e.key === 'Tab') {
       const btns = [...card.querySelectorAll('button')];
       let i = btns.indexOf(document.activeElement);
@@ -430,6 +433,7 @@ function keyAction(e) {
     return;
   }
   if (e.key === 'Escape' && screenFit) {
+    e.preventDefault();
     $('#expand').click();
     return;
   }
