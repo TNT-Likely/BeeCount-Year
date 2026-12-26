@@ -1,0 +1,90 @@
+name: Build and publish BeeCount Year
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Build data-free assets and the fictional demo
+        run: |
+          python -m unittest discover -s tests
+          python bundle.py
+          (cd dist && sha256sum -c SHA256SUMS)
+          python demo.py
+          python tests/check_public.py
+      - name: Verify the offline experience in Chrome
+        run: |
+          npm install --no-save --ignore-scripts --no-audit --no-fund playwright-core@1.63.0
+          export CHROME="$(command -v google-chrome)"
+          node tests/browser.cjs --demo
+          STORY_LANG=zh-CN node tests/browser.cjs --demo --webgl --motion
+          STORY_LANG=zh-TW node tests/browser.cjs --demo --webgl --motion
+      - uses: actions/upload-artifact@v4
+        with:
+          name: beecount-year
+          path: |
+            dist/player.html
+            dist/annual_story.py
+            dist/SHA256SUMS
+            site/index.html
+          if-no-files-found: error
+      - uses: actions/upload-pages-artifact@v3
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        with:
+          path: site
+  deploy:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: verify
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.publish.outputs.page_url }}
+    concurrency:
+      group: github-pages
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - id: publish
+        uses: actions/deploy-pages@v4
+  release:
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    needs: verify
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: beecount-year
+      - name: Publish the demo and reusable host files
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          (cd dist && sha256sum -c SHA256SUMS)
+          cp site/index.html BeeCount-Year-demo.html
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag \
+            --title "BeeCount Year $GITHUB_REF_NAME" \
+            --notes 'Open BeeCount-Year-demo.html to explore a fictional year offline. The player template and Python rollup are for host integration. Verify those files with SHA256SUMS.' \
+            BeeCount-Year-demo.html dist/player.html dist/annual_story.py dist/SHA256SUMS

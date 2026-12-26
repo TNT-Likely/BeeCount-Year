@@ -5,7 +5,8 @@ const { pathToFileURL } = require('node:url'),
 const assert = require('node:assert/strict'),
   fs = require('node:fs');
 const dir = path.join(process.env.HOME, 'Library/Application Support/BeeCount/YearLocal');
-const sample = process.argv.includes('--fixture'),
+const demo = !process.argv.includes('--private') && !process.argv.includes('--fixture');
+const sample = demo || process.argv.includes('--fixture'),
   gpu = process.argv.includes('--webgl');
 const fullMotion = process.argv.includes('--motion');
 let step = 'launch';
@@ -22,7 +23,11 @@ async function verify(browser, width, height) {
     acceptDownloads: true,
     reducedMotion: fullMotion ? 'no-preference' : 'reduce',
   });
-  const file = sample ? 'checks/fixture.html' : 'BeeCount-2026.html';
+  const file = demo
+    ? path.resolve(__dirname, '../site/index.html')
+    : sample
+      ? 'checks/fixture.html'
+      : 'BeeCount-2026.html';
   const errors = [],
     external = [];
   p.setDefaultTimeout(6500);
@@ -45,7 +50,7 @@ async function verify(browser, width, height) {
     check(!errors.length);
   };
   const shot = async (name) => {
-    if (!sample || width < 360) return;
+    if (!sample || demo || width < 360) return;
     check(await p.evaluate(() => R.source === 'test'));
     await p.screenshot({
       path: path.join(dir, 'checks', String(width) + '-' + name + '.jpg'),
@@ -53,15 +58,27 @@ async function verify(browser, width, height) {
     });
   };
   try {
-    await p.goto(pathToFileURL(path.join(dir, file)).href);
+    await p.goto(
+      pathToFileURL(path.resolve(dir, file)).href + (demo ? '?lang=' + (process.env.STORY_LANG || 'en') : ''),
+    );
     await p.locator('#start').waitFor();
     await state(0);
-    check(await p.evaluate(() => {
-      const source = R.source === 'test' ? '合成测试' : '本机年报';
-      const shown = getComputedStyle(document.querySelector('.logo'), '::after').content;
-      return document.querySelector('.demo').textContent === source &&
-        (innerWidth > 750 || shown.includes(source)) && !document.body.innerText.includes('示例账本');
-    }));
+    if (demo) check(await p.evaluate((lang) => R.source === 'demo' && locale === lang && $('#language').value === lang, process.env.STORY_LANG || 'en'));
+    check(
+      await p.evaluate(() => {
+        const source = demo
+          ? L('Sample data', '示例账本', '範例帳本')
+          : R.source === 'test'
+            ? 'Test data'
+            : L('Local report', '本机年报', '本機年報');
+        const shown = getComputedStyle(document.querySelector('.logo'), '::after').content;
+        return (
+          document.querySelector('.demo').textContent === source &&
+          (innerWidth > 750 || shown.includes(source)) &&
+          (demo || !document.body.innerText.includes('示例账本'))
+        );
+      }),
+    );
     check(
       await p.evaluate(
         () =>
@@ -96,18 +113,14 @@ async function verify(browser, width, height) {
     await click('#more');
     check(await p.evaluate(() => $('#copy .metric').textContent === '••••'));
     await click('#hide');
-    check(
-      await p.evaluate(() => !secret && $('#copy .metric').textContent === amount(cats[category].price)),
-    );
+    check(await p.evaluate(() => !secret && $('#copy .metric').textContent === amount(cats[category].price)));
     await shot('cats');
     await click('#next');
     await state(5);
     await click('#opt1');
     await click('#more');
     await shot('months');
-    check(
-      await p.evaluate(() => trail.layer === 1 && $('#copy .metric').textContent === amount(wages[mon])),
-    );
+    check(await p.evaluate(() => trail.layer === 1 && $('#copy .metric').textContent === amount(wages[mon])));
     await click('#next');
     await state(6);
     await click('#opt0');

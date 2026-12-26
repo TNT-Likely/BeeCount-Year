@@ -56,6 +56,7 @@ def main():
     p = argparse.ArgumentParser(description="在本机生成 BeeCount 年报")
     p.add_argument("--year", type=int, default=2026)
     p.add_argument("--zone", default="Asia/Shanghai")
+    p.add_argument("--locale", choices=("en", "zh-CN", "zh-TW"), default="en")
     p.add_argument("--endpoint-file", type=Path)
     p.add_argument("--token-file", type=Path)
     p.add_argument("--ledger-file", type=Path)
@@ -83,6 +84,7 @@ def main():
     if not args.collect:
         from render import build
 
+        data["locale"] = args.locale
         path = HOME / f"BeeCount-{args.year}.html"
         save_private(path, build(data).encode())
         print("已生成仅本机可读的离线年报", path.name)

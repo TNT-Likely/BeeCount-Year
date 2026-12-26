@@ -97,3 +97,90 @@
     visibility: hidden;
   }
 }
+#language {
+  border: 1px solid #ffffff38;
+  border-radius: 30px;
+  padding: 0 9px;
+  background: #0c1624;
+  color: #ffdfac;
+  height: 35px;
+  font:
+    500 12px system-ui,
+    sans-serif;
+  cursor: pointer;
+}
+:lang(en) #top .logo b {
+  display: none;
+}
+:lang(en) #universe {
+  --serif: Georgia, 'Times New Roman', serif;
+}
+:lang(en) #universe #copy h1 {
+  letter-spacing: -0.025em;
+  line-height: 1.05;
+  white-space: normal;
+  width: 100%;
+  text-wrap: balance;
+}
+:lang(en) #universe[data-act='0'] #copy h1 {
+  font-size: clamp(42px, 6.2cqw, 114px);
+}
+:lang(en) #universe #copy .lead {
+  line-height: 1.55;
+  letter-spacing: 0.012em;
+}
+:lang(en) #universe #copy button {
+  letter-spacing: 0.015em;
+}
+:lang(en) #universe #copy .pickSet {
+  flex-wrap: wrap;
+}
+:lang(en) #universe .eyebrow,
+:lang(en) #universe #hint {
+  letter-spacing: 0.08em;
+}
+:lang(en) #universe .eyebrow {
+  text-transform: uppercase;
+}
+:lang(en) #universe #footer {
+  letter-spacing: 0.01em;
+}
+:lang(en) #universe .track button {
+  letter-spacing: 0;
+}
+@container (max-width:1050px) {
+  :lang(en) #universe .track button:not(.active) {
+    font-size: 0;
+    gap: 2px;
+  }
+  :lang(en) #universe .track button:not(.active):after {
+    margin-right: 5px;
+  }
+}
+@container (max-width:603px) {
+  #top #language {
+    font-size: 11px;
+    padding: 0 5px;
+    height: 31px;
+    max-width: 70px;
+  }
+  :lang(en) #universe[data-act='0'] #copy h1 {
+    font-size: clamp(37px, 11cqw, 58px);
+  }
+  :lang(en) #universe #copy .pickSet {
+    gap: 5px;
+  }
+  :lang(en) #universe #copy .pickSet button {
+    font-size: 12px;
+    padding: 0 9px;
+  }
+  :lang(en) #universe #copy h1 {
+    max-width: 100%;
+    margin-left: auto;
+    margin-right: auto;
+  }
+  :lang(en) #universe .start {
+    gap: 10px;
+    padding: 0 17px;
+  }
+}

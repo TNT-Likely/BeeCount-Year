@@ -11,15 +11,27 @@ import re
 from report import Problem
 
 ROOT = Path(__file__).resolve().parent
-PARTS = ("engine", "stage", "journey", "spaces", "room", "chapters", "app", "controls")
+PARTS = (
+    "engine",
+    "locale",
+    "stage",
+    "journey",
+    "spaces",
+    "room",
+    "chapters",
+    "app",
+    "controls",
+)
 
 
 def build(story):
-    if story["schema"] != 1 or story["source"] not in {"cloud", "test"}:
+    if story["schema"] != 1 or story["source"] not in {"cloud", "test", "demo"}:
         raise Problem("输入不是本版本的年报。")
     if sum(story["days"]) != story["entries"] or len(story["days"]) not in (365, 366):
         raise Problem("年度天数核对失败。")
-    label = "本机年报" if story["source"] == "cloud" else "合成测试"
+    label = {"demo": "Sample data", "cloud": "Local report", "test": "Test data"}[
+        story["source"]
+    ]
     year = int(story["year"])
     data = base64.b64encode(
         json.dumps(

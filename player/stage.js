@@ -142,17 +142,7 @@ function hero() {
   }
   flush(U);
   const left = project(-1.41 + 0.07 * sy, 0.256 - 0.075 * sx, 1.67);
-  planet(
-    'luna',
-    left[0],
-    left[1],
-    U * 0.105,
-    0.13 + T * 0.004,
-    [1, 0.72, 0.45],
-    [0.4, 0.5, 0.74],
-    -0.5,
-    155,
-  );
+  planet('luna', left[0], left[1], U * 0.105, 0.13 + T * 0.004, [1, 0.72, 0.45], [0.4, 0.5, 0.74], -0.5, 155);
   const right = project(1.112 - sx * 0.05, -1.12 - 0.089 * sy, 0.22);
   planet('tiny', right[0], right[1], U * 0.056, 0.32, [1, 0.81, 0.53], [0.38, 0.65, 0.91], 0.23, 88);
 }
@@ -558,7 +548,7 @@ function tide() {
       c.font = '600 ' + clamp(U * 0.095, 12, 19) + 'px "Avenir Next", sans-serif';
       c.fillStyle = '#ffe8b9';
       c.fillText(
-        i >= R.monthCount ? '未开始' : amount((trail.layer ? wages : spend)[i]),
+        i >= R.monthCount ? L('Upcoming', '未开始', '未開始') : amount((trail.layer ? wages : spend)[i]),
         x,
         y - 21,
         U * 1.52,

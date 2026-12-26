@@ -47,12 +47,22 @@ function note(s) {
   toastTime = setTimeout(() => ($('#note').hidden = true), 2100);
 }
 function label() {
-  ico('#hide', secret ? 'off' : 'eye', secret ? '显示金额' : '隐藏金额');
-  ico('#freeze', hold ? 'play' : 'wave', hold ? '开启动效' : '减少动效');
+  ico(
+    '#hide',
+    secret ? 'off' : 'eye',
+    secret ? L('Show amounts', '显示金额', '顯示金額') : L('Hide amounts', '隐藏金额', '隱藏金額'),
+  );
+  ico(
+    '#freeze',
+    hold ? 'play' : 'wave',
+    hold ? L('Enable motion', '开启动效', '開啓動效') : L('Reduce motion', '减少动效', '減少動效'),
+  );
   ico(
     '#expand',
     document.fullscreenElement || screenFit ? 'shrink' : 'expand',
-    document.fullscreenElement || screenFit ? '退出全屏' : '全屏',
+    document.fullscreenElement || screenFit
+      ? L('Exit full screen', '退出全屏', '退出全螢幕')
+      : L('Full screen', '全屏', '全螢幕'),
   );
   root.classList.toggle('still', hold);
 }
@@ -69,7 +79,8 @@ function layout() {
 }
 function fit() {
   const solo =
-    (self === top || R.source === 'web') && !getComputedStyle(document.documentElement).getPropertyValue('--background').trim();
+    (self === top || R.source === 'web') &&
+    !getComputedStyle(document.documentElement).getPropertyValue('--background').trim();
   if (solo || screenFit || document.fullscreenElement) {
     root.style.height = (screenFit && !solo ? 820 : max(innerHeight, innerWidth < 604 ? 635 : 535)) + 'px';
     root.classList.add('standalone');
@@ -211,7 +222,9 @@ function toggleMotion() {
     if (txn) go(idx, true);
     render();
   }
-  note(hold ? '已减少动效' : '已开启动效');
+  note(
+    hold ? L('Motion reduced', '已减少动效', '已減少動效') : L('Motion enabled', '已开启动效', '已開啓動效'),
+  );
   wake();
 }
 async function init() {
@@ -220,9 +233,9 @@ async function init() {
   setupGPU();
   $('.track').innerHTML = route.map((i) => '<button><span></span>' + brief[i] + '</button>').join('');
   [...$('.track').children].forEach((b, i) => (b.onclick = () => go(route[i])));
-  ico('#prev', 'back', '上一章');
-  ico('#close', 'close', '关闭');
-  $('#save').innerHTML = icon('save') + ' 保存星图';
+  ico('#prev', 'back', L('Previous chapter', '上一章'));
+  ico('#close', 'close', L('Close', '关闭', '關閉'));
+  $('#save').innerHTML = icon('save') + L(' Save PNG', ' 保存星图', ' 儲存星圖');
   $('#next').onclick = () => (idx === 9 ? resetTrip() : stepTo(1));
   $('#prev').onclick = () => stepTo(-1);
   $('#hide').onclick = () => {
@@ -230,7 +243,11 @@ async function init() {
     label();
     if (!txn) markup(idx, false);
     render();
-    note(secret ? '金额已隐藏' : '金额已显示');
+    note(
+      secret
+        ? L('Amounts hidden', '金额已隐藏', '金額已隱藏')
+        : L('Amounts visible', '金额已显示', '金額已顯示'),
+    );
   };
   $('#freeze').onclick = toggleMotion;
   setupJourney();
@@ -261,7 +278,7 @@ async function init() {
 function setMuted(isMuted) {
   let b = $('#sound');
   b.classList.toggle('muted', isMuted);
-  let l = isMuted ? '开启配乐' : '关闭配乐';
+  let l = isMuted ? L('Play music', '开启配乐', '開啓配樂') : L('Mute music', '关闭配乐', '關閉配樂');
   b.title = l;
   b.setAttribute('aria-label', l);
 }
@@ -277,7 +294,13 @@ $('#sound').onclick = async () => {
     setMuted(false);
   } catch {
     setMuted(true);
-    note('当前预览无法播放，请在浏览器打开独立文件');
+    note(
+      L(
+        'Audio unavailable in this browser.',
+        '当前预览无法播放，请在浏览器打开独立文件',
+        '當前預覽無法播放，請在瀏覽器打開獨立檔案',
+      ),
+    );
   }
 };
 $('#expand').onclick = async () => {
@@ -295,7 +318,8 @@ $('#expand').onclick = async () => {
   label();
   fit();
   layout();
-  if (screenFit) note('已展开画面，浏览器全屏请打开独立文件');
+  if (screenFit)
+    note(L('Expanded view', '已展开画面，浏览器全屏请打开独立文件', '已展開畫面，瀏覽器全螢幕請打開獨立檔案'));
 };
 document.addEventListener('fullscreenchange', () => {
   fit();
@@ -456,7 +480,7 @@ function poster() {
     c.textAlign = 'center';
     c.font = font;
     c.fillStyle = ink;
-    c.fillText(t, 720, yy);
+    c.fillText(t, 720, yy, 1280);
   }
   textLine(
     'B E E C O U N T      /      ' + String(R.year).split('').join(' '),
@@ -464,9 +488,14 @@ function poster() {
     '500 31px Menlo,monospace',
     '#ffd18b',
   );
-  textLine('一  笔  一  光  年', 345, '600 108px "Songti SC",serif', '#fff1d5');
   textLine(
-    '明年，想' + dreams[trail.dream].name + '。',
+    L('A Year in Orbit', '一  笔  一  光  年', '一  筆  一  光  年'),
+    345,
+    '600 108px "Songti SC",serif',
+    '#fff1d5',
+  );
+  textLine(
+    L('Next year · ', '明年，想') + dreams[trail.dream].name + L('', '。'),
     444,
     '400 36px "PingFang SC",sans-serif',
     '#d6dce7',
@@ -480,13 +509,15 @@ function poster() {
     1.7,
   );
   textLine(
-    active + ' 天    ·    ' + number(R.entries) + ' 笔收支',
+    active + L(' days    ·    ', ' 天    ·    ') + number(R.entries) + L(' entries', ' 笔收支', ' 筆收支'),
     1639,
     '500 74px "Avenir Next","PingFang SC",sans-serif',
     '#ffdb9f',
   );
   textLine(
-    '蜜 蜂 记 账    /    ' + String(R.year).split('').join(' ') + '  年 度 星 图',
+    L('B E E C O U N T    /    ', '蜜 蜂 记 账    /    ', '蜜 蜂 記 帳    /    ') +
+      String(R.year).split('').join(' ') +
+      L('   S T A R   M A P', '  年 度 星 图', '  年 度 星 圖'),
     1790,
     '400 33px "PingFang SC",sans-serif',
     '#bbbfd3',
@@ -518,5 +549,9 @@ $('#save').onclick = () => {
   document.body.append(a);
   a.click();
   a.remove();
-  $('#keepsake p').textContent = '图片中不含金额和账本名称，可长按或右键保存';
+  $('#keepsake p').textContent = L(
+    'No amounts or ledger names. You can also save the image with a long press.',
+    '图片中不含金额和账本名称，可长按或右键保存',
+    '圖片中不含金額和帳本名稱，可長按或右鍵儲存',
+  );
 };

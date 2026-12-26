@@ -16,3 +16,11 @@
 !/tests/
 !/tests/*.py
 !/tests/*.cjs
+!/.github/
+!/.github/workflows/
+!/.github/workflows/pages.yml
+!/README.zh-CN.md
+!/docs/
+!/docs/demo/
+!/docs/demo/*.webp
+!/docs/demo/*.jpg
