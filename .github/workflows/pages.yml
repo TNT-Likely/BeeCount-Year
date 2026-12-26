@@ -37,9 +37,11 @@ jobs:
       - name: Verify the offline experience in Chrome
         run: |
           npm install --no-save --ignore-scripts --no-audit --no-fund playwright-core@1.63.0
-          export CHROME="$(command -v google-chrome)"
+          CHROME="$(command -v google-chrome)"
+          export CHROME
           node tests/browser.cjs --demo
           node tests/campaign.cjs
+          node tests/public-controls.cjs
           STORY_LANG=zh-CN node tests/browser.cjs --demo --webgl --motion
           STORY_LANG=zh-TW node tests/browser.cjs --demo --webgl --motion
       - uses: actions/upload-artifact@v4
@@ -85,6 +87,7 @@ jobs:
           PAGE_URL: ${{ steps.publish.outputs.page_url }}
         run: |
           for attempt in 1 2 3 4 5; do
+            echo "Checking deployment ($attempt/5)"
             if curl -fsSL --max-time 20 "$PAGE_URL?revision=$GITHUB_SHA" -o served.html && cmp site/index.html served.html; then
               sha256sum served.html
               exit 0
@@ -97,7 +100,9 @@ jobs:
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && vars.CLOUDFLARE_ACCOUNT_ID != ''
     runs-on: ubuntu-latest
     timeout-minutes: 8
-    environment: cloudflare-pages
+    environment:
+      name: cloudflare-pages
+      url: https://beecount-year.pages.dev/
     concurrency:
       group: beecount-year-public
       cancel-in-progress: false
@@ -109,12 +114,32 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Install the Pages CLI before accessing deployment credentials
+        run: npm install --no-save --no-fund --no-audit wrangler@4.86.0
       - name: Publish the tested campaign
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
           WRANGLER_SEND_METRICS: 'false'
-        run: npx --yes wrangler@4.86.0 pages deploy public-site --project-name beecount-year --branch main --commit-hash "$GITHUB_SHA"
+        run: ./node_modules/.bin/wrangler pages deploy public-site --project-name beecount-year --branch main --commit-hash "$GITHUB_SHA"
+      - name: Verify the live site, sharing image and privacy headers
+        run: |
+          for attempt in 1 2 3 4 5; do
+            echo "Checking deployment ($attempt/5)"
+            url="https://beecount-year.pages.dev"
+            if curl -fsS --max-time 25 -D public-headers "$url/?v=$GITHUB_SHA" -o live.html &&
+               cmp live.html public-site/index.html &&
+               grep -qi "^content-security-policy: .*connect-src 'none'" public-headers &&
+               grep -qi "^content-security-policy: .*frame-ancestors 'none'" public-headers &&
+               grep -qi "^referrer-policy: no-referrer" public-headers &&
+               curl -fsS --max-time 20 "$url/cover.jpg?v=$GITHUB_SHA" -o live.jpg &&
+               cmp live.jpg public-site/cover.jpg; then
+              sha256sum live.html live.jpg
+              exit 0
+            fi
+            sleep 5
+          done
+          exit 1
   release:
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
     needs: verify

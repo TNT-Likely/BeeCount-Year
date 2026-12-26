@@ -22,4 +22,6 @@ class DistributionTest(unittest.TestCase):
         self.assertNotRegex(
             html, r"RAW_SENTINEL|bcmcp_|https?://(?!www.w3.org/)|/Users/"
         )
+        self.assertNotIn("toggleTop", html)
+        self.assertNotIn("activate-music", html)
         self.assertLess(len(files["player.html"]), 1500000)

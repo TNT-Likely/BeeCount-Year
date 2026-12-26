@@ -7,6 +7,8 @@ const from64 = (s) => new TextDecoder().decode(Uint8Array.from(atob(s), (c) => c
 const template = from64(el('storyTemplate').content.textContent);
 const sample = JSON.parse(from64(el('sample').content.textContent));
 const inviteURL = 'https://beecount-year.pages.dev/#join';
+let playMusic = true,
+  folded = false;
 let data = null,
   preview = null,
   current = null,
@@ -91,12 +93,14 @@ function translate() {
 }
 function play() {
   translate();
-  const story = { ...(current || sample), locale: language };
+  const story = { ...(current || sample), locale: language, playMusic, folded };
   const frame = document.createElement('iframe');
   frame.setAttribute('sandbox', 'allow-scripts allow-downloads');
   frame.setAttribute('referrerpolicy', 'no-referrer');
   frame.title = t('Annual story', '年度旅程', '年度旅程');
   frame.allowFullscreen = true;
+  frame.allow = 'autoplay';
+
   const encoded = btoa(
     Array.from(new TextEncoder().encode(JSON.stringify(story)), (x) => String.fromCharCode(x)).join(''),
   );
@@ -266,9 +270,19 @@ el('shareLink').onclick = async () => {
 };
 window.addEventListener('message', (e) => {
   if (e.source !== el('view').firstElementChild?.contentWindow) return;
+  if (e.data === 'enable-music' || e.data === 'mute-music') playMusic = e.data === 'enable-music';
+  if (e.data === 'hide-top' || e.data === 'show-top') {
+    folded = e.data === 'hide-top';
+    document.querySelector('header').hidden = folded;
+  }
   if (e.data === 'invite') invite();
   if (e.data === 'import' && !current) showImport();
 });
+function activateMusic(event) {
+  if (!playMusic || !event.isTrusted) return;
+  el('view').firstElementChild?.contentWindow?.postMessage('activate-music', '*');
+}
+for (const type of ['click', 'keydown']) document.addEventListener(type, activateMusic, true);
 window.addEventListener('pagehide', () => {
   discard();
   current = null;

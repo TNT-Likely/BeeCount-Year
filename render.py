@@ -39,14 +39,14 @@ def build(story):
         ).encode()
     ).decode()
     return (
-        template()
+        template(public=story["source"] == "demo")
         .replace("@YEAR@", str(year))
         .replace("@LABEL@", label)
         .replace("@DATA@", data)
     )
 
 
-def template(*, extra_script=""):
+def template(*, extra_script="", public=False):
     """Build only trusted resources. This function never opens a user data path."""
 
     def text(name):
@@ -56,6 +56,10 @@ def template(*, extra_script=""):
         return base64.b64encode((ROOT / "assets" / name).read_bytes()).decode()
 
     code = "\n".join(text(f"{part}.js") for part in PARTS)
+    styles = ["launch.css", "journey.css", "local.css"]
+    if public:
+        code += "\n" + text("public.js")
+        styles.append("public.css")
     if extra_script:
         code += "\n" + extra_script
     digest = base64.b64encode(hashlib.sha256(code.encode()).digest()).decode()
@@ -69,9 +73,7 @@ def template(*, extra_script=""):
         "MUSIC": asset("web.mp3"),
         "SKY": asset("clouds.webp"),
         "WORLD": asset("world.webp"),
-        "STYLE": "\n".join(
-            text(name) for name in ("launch.css", "journey.css", "local.css")
-        ),
+        "STYLE": "\n".join(text(name) for name in styles),
         "LOGO": re.sub(
             "<!--.*?-->", "", (ROOT / "assets/logo.svg").read_text(), flags=re.S
         ),

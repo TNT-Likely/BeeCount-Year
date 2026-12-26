@@ -10,6 +10,8 @@ BeeCount 的离线 3D 年度账单播放器。App 和自建 Cloud 使用同一�
 
 ## 公开活动站
 
+点顶部中央的箭头可以收起或展开工具栏，保留当前章节。公开站打开时尝试自动播放配乐。如果浏览器拦截，点一下画面即可开始。点声波按钮可静音或恢复，活动站内切换语言和导入账本均保留静音状态。
+
 从蜜蜂记账 App 或 Cloud 导出单个账本的 CSV，或解压完整备份中的 transactions.csv。在[活动站](https://beecount-year.pages.dev/?lang=zh-CN)点击「导入账本」，选择文件、币种、每月起始日和年份。支持简中、繁中和英文表头的 UTF-8 CSV，上限 12 MiB、10 万行。导入框可下载虚构样例。
 
 文件仅在浏览器内存中处理。刷新或点「清除并退出」即可回到示例。按选定币种统计，跳过未来记录和转账。导出文件可能缺少不计统计标记、本位币折算或完整精度，核账请以原账本为准。
@@ -74,8 +76,13 @@ python3 tests/fixture.py
 node tests/browser.cjs --fixture
 python3 demo.py
 node tests/browser.cjs --demo --webgl --motion
+python3 campaign.py
+python3 tests/check_campaign.py
+node --test tests/csv.test.cjs
+node tests/campaign.cjs
+node tests/public-controls.cjs
 ```
 
 浏览器测试需要本机可解析的 `playwright-core` 及 Chrome。可用 `NODE_PATH` 和 `CHROME` 指定本机路径。默认测试公开合成演示。只有显式指定 --private 才会测试已生成的私人年报，只执行不含私人数值的断言，不截图。`--fixture` 单独使用合成样本，只在该模式保存测试场景截图。浏览器开启离线模式并检查外部请求、章节、海报和金额显隐。测试结果不代表原生 WebView 或实体手机验收。
 
-官方公网活动需单独接入访客数据来源，不能使用个人模式的产物。
+活动站只发布 `public-site/` 中通过合成数据校验的三个静态文件。GitHub Actions 在 main 上分别部署 GitHub Pages 演示和 Cloudflare Pages 活动站，部署后比对页面、分享封面及隐私响应头。Cloudflare 部署使用仓库变量 `CLOUDFLARE_ACCOUNT_ID` 和 `cloudflare-pages` 环境中的 `CLOUDFLARE_API_TOKEN`。可用 `node tests/campaign.cjs --live` 和 `node tests/public-controls.cjs --live` 在已部署的站点上复测。

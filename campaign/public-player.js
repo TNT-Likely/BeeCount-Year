@@ -1,4 +1,4 @@
-// Only two fixed commands can leave the sandbox.
+// Send fixed commands only. The report stays inside the sandbox.
 const inviteMark = new Image();
 inviteMark.src = 'data:image/png;base64,@QR@';
 const isFile = R.source === 'csv';

@@ -1,0 +1,31 @@
+#toggleTop {
+  position: absolute;
+  top: env(safe-area-inset-top, 0px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 8;
+  width: 52px;
+  min-height: 32px;
+  color: #ffd395;
+  border: 1px solid #ffe1ad48;
+  border-top: 0;
+  border-radius: 0 0 18px 18px;
+  background: #0e1522d9;
+  outline-offset: -3px;
+}
+#toggleTop[aria-expanded='false'] svg {
+  transform: rotate(180deg);
+}
+#toggleTop:hover,
+#toggleTop:focus-visible {
+  background: #1c293f;
+  border-color: #ffd395;
+}
+#universe #top {
+  top: max(35px, 5.3%);
+}
+@container (max-width:603px) {
+  #universe #top {
+    top: max(35px, 3%);
+  }
+}

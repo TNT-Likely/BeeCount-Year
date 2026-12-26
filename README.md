@@ -25,7 +25,7 @@ The recording and phone screenshots come from the running player. All **1,053 en
 
 ## Try it
 
-Scroll or press ↑ and ↓ to move between chapters. Drag to rotate the scene. Use ← and → to explore a chapter, or open **Chapters** to jump ahead. The top controls switch languages, reveal amounts, enable music and reduce motion. English opens first. Simplified and Traditional Chinese are also available.
+Scroll or press ↑ and ↓ to move between chapters. Drag to rotate the scene. Use ← and → to explore a chapter, or open **Chapters** to jump ahead. The arrow at the top hides or restores the controls without leaving your chapter. The public sites try to play the soundtrack on arrival. If your browser blocks autoplay, tap or click to start it. The waveform button mutes or resumes the music. On the CSV site, muting carries over when you switch languages or load a ledger. English opens first. Simplified and Traditional Chinese are also available.
 
 Download **BeeCount-Year-demo.html** from [Releases](https://github.com/TNT-Likely/BeeCount-Year/releases) for the offline experience. To build it from source, use Python 3.10+ with an IANA time zone database.
 
@@ -70,10 +70,11 @@ node --test tests/csv.test.cjs
 npm install --no-save --ignore-scripts playwright-core@1.63.0
 node tests/browser.cjs --demo
 node tests/campaign.cjs
+node tests/public-controls.cjs
 ~~~
 
 Set `CHROME` to a Chrome executable outside macOS. Run `node tests/record.cjs` with `img2webp` installed to regenerate the README media from the offline fictional demo.
 
 [GitHub Actions](.github/workflows/pages.yml) tests each pull request. Changes to `main` deploy the verified demo to Pages. A `v*` tag publishes the standalone demo, host files and checksums as a GitHub Release. The workflow has no connection to a BeeCount account.
 
-The independent site builds as the `public-campaign` artifact. GitHub Actions can deploy it to Cloudflare Pages on main when the repository variable `CLOUDFLARE_ACCOUNT_ID` and the environment secret `CLOUDFLARE_API_TOKEN` are configured. With local Wrangler credentials, verify the downloaded artifact with `python3 tests/check_campaign.py public-site` before running `wrangler pages deploy public-site --project-name beecount-year --branch main`.
+The independent site builds as the `public-campaign` artifact. The deploy job checks the published HTML, link preview image and privacy headers. To repeat the browser tests on the published sites, run `node tests/campaign.cjs --live` and `node tests/public-controls.cjs --live`. GitHub Actions can deploy it to Cloudflare Pages on main when the repository variable `CLOUDFLARE_ACCOUNT_ID` and the environment secret `CLOUDFLARE_API_TOKEN` are configured. With local Wrangler credentials, verify the downloaded artifact with `python3 tests/check_campaign.py public-site` before running `wrangler pages deploy public-site --project-name beecount-year --branch main`.

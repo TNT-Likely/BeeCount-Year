@@ -2,6 +2,7 @@ const { chromium } = require('playwright-core');
 const assert = require('node:assert/strict');
 const fs = require('node:fs'),
   path = require('node:path');
+const live = process.argv.includes('--live');
 const file = path.resolve(__dirname, '../public-site/index.html');
 const origin = 'https://beecount-year.pages.dev/';
 async function check(browser, width, lang) {
@@ -14,7 +15,7 @@ async function check(browser, width, lang) {
   });
   const errors = [],
     out = [];
-  p.setDefaultTimeout(8000);
+  p.setDefaultTimeout(live ? 25000 : 8000);
   p.on('pageerror', (e) => errors.push(e.name + ' ' + e.message.slice(0, 90)));
   p.on('console', (m) => {
     if (m.type() === 'error') errors.push(m.text().slice(0, 140));
@@ -22,23 +23,46 @@ async function check(browser, width, lang) {
   p.on('request', (r) => {
     if (/^https?:/.test(r.url())) out.push(r.url());
   });
-  await p.route('**/*', (r) =>
-    r.request().url().split('#')[0] === origin
-      ? r.fulfill({ path: file, contentType: 'text/html' })
-      : r.abort(),
-  );
+  if (!live)
+    await p.route('**/*', (r) =>
+      r.request().url().split('#')[0] === origin
+        ? r.fulfill({ path: file, contentType: 'text/html' })
+        : r.abort(),
+    );
   const shot = async (name) => {
     if (process.env.SHOTS)
       await p.screenshot({ path: path.join(process.env.SHOTS, name + '-' + width + '.jpg'), quality: 88 });
   };
   try {
-    await p.goto(origin + '#join');
+    const response = await p.goto(origin + '#join');
+    assert.equal(response.status(), 200);
+    if (live) {
+      const headers = response.headers();
+      assert.match(headers['content-security-policy'], /connect-src 'none'/);
+      assert.match(headers['content-security-policy'], /frame-ancestors 'none'/);
+      assert.equal(headers['referrer-policy'], 'no-referrer');
+      assert.equal(headers['x-frame-options'], 'DENY');
+    }
     await p.locator('#import').waitFor();
     await p.click('#try');
     await p.selectOption('#lang', lang);
     const child = p.frameLocator('iframe');
     await child.locator('#start').waitFor();
     await shot('intro');
+    await child.locator('#toggleTop').click();
+    await p.locator('header').waitFor({ state: 'hidden' });
+    await child.locator('#top').waitFor({ state: 'hidden' });
+    await child
+      .locator('#toggleTop')
+      .evaluate(
+        () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))),
+      );
+    assert.equal(await child.locator('#toggleTop').getAttribute('aria-expanded'), 'false');
+    assert.equal(await child.locator('#footer').isVisible(), true);
+    await shot('folded');
+    await child.locator('#toggleTop').click();
+    await p.locator('header').waitFor();
+    await child.locator('#top').waitFor();
     await p.click('#openImport');
     await shot('choose');
     const down = p.waitForEvent('download');
@@ -105,6 +129,11 @@ async function check(browser, width, lang) {
       origin + '#join',
     ]);
     assert.deepEqual(out, [origin]);
+    await p.reload();
+    await p.locator('#import').waitFor();
+    await p.click('#try');
+    await child.locator('#start').waitFor();
+    assert.equal(await (await frame()).evaluate(() => R.source), 'sample');
     assert.deepEqual(errors, []);
     console.log(
       lang,

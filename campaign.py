@@ -61,7 +61,7 @@ def sample_csv():
 def build_campaign():
     mark = b64((DIR / "invite.png").read_bytes())
     extra = (DIR / "public-player.js").read_text().replace("@QR@", mark)
-    player = template(extra_script=extra)
+    player = template(extra_script=extra, public=True)
     frame_hash = re.search("script-src 'sha256-([^']+)'", player)[1]
     story = sample()
     story["source"] = "sample"
