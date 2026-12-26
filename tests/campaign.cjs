@@ -50,6 +50,8 @@ async function check(browser, width, lang) {
       const headers = response.headers();
       assert.match(headers['content-security-policy'], /connect-src 'none'/);
       assert.match(headers['content-security-policy'], /frame-ancestors 'none'/);
+      assert.match(headers['cache-control'], /\bno-transform\b/i);
+      assert.equal(await p.locator('script[src]').count(), 0);
       assert.equal(headers['referrer-policy'], 'no-referrer');
       assert.equal(headers['x-frame-options'], 'DENY');
     }

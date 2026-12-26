@@ -10,6 +10,8 @@ from campaign import build_campaign
 
 def verify(folder):
     expected = build_campaign()
+    if b"no-transform" not in expected["_headers"]:
+        raise ValueError("Cloudflare must leave the static HTML intact")
     if folder.is_symlink() or {p.name for p in folder.iterdir()} != set(expected):
         raise ValueError("Unexpected files in the public site")
     for name, payload in expected.items():

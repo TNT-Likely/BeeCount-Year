@@ -87,13 +87,14 @@ def build_campaign():
         CSS=(DIR / "site.css").read_text(),
     )
     html = re.sub("@([A-Z]+)@", lambda m: args[m[1]], (DIR / "index.html").read_text())
+    # Keep zone-level optimizers and analytics from modifying the public document.
     headers = """/*
   Referrer-Policy: no-referrer
   X-Content-Type-Options: nosniff
   X-Frame-Options: DENY
   Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()
   Content-Security-Policy: frame-ancestors 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; connect-src 'none'
-  Cache-Control: no-cache
+  Cache-Control: public, no-transform, no-cache
 """
     return {
         "index.html": html.encode(),
