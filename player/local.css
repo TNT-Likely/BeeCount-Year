@@ -1,0 +1,99 @@
+#infoPanel {
+  position: relative;
+  width: min(90%, 558px);
+  max-height: 90%;
+  overflow: auto;
+  background: linear-gradient(145deg, #1b2a42, #070d1b 75%);
+  padding: clamp(20px, 3cqw, 38px);
+  border: 1px solid #ffeed432;
+  border-radius: 24px;
+  box-shadow: 0 18px 56px #0006;
+}
+#infoPanel p {
+  font-size: clamp(13px, 1.1cqw, 16px);
+  color: #c6d2e4;
+  line-height: 1.8;
+  margin: 17px 0 0;
+}
+#infoPanel #period {
+  color: var(--gold);
+  font-variant-numeric: tabular-nums;
+}
+#universe[data-act='0'] #copy h1 {
+  font-size: clamp(32px, 4.45cqw, 84px);
+  line-height: 1.33;
+  letter-spacing: 0.015em;
+}
+#universe[data-act='0'] #copy strong {
+  font-weight: 460;
+  color: #ffcf89;
+  font-size: 1.08em;
+}
+#universe[data-act='0'] #overview {
+  font-size: clamp(12px, 1.09cqw, 18px);
+  color: #f3d59d;
+  min-height: 40px;
+}
+#universe[data-act='4'] h1 {
+  overflow-wrap: anywhere;
+}
+#universe[data-act='9'] .lead {
+  font-size: clamp(12px, 1.07cqw, 17px);
+}
+.period {
+  font: 500 0.83em var(--mono);
+  letter-spacing: 0.03em;
+  color: #c2cede;
+}
+#universe #hot .label {
+  white-space: nowrap;
+}
+#universe .totals {
+  flex-wrap: wrap;
+  row-gap: 8px;
+}
+#universe .totals b {
+  font-size: clamp(13px, 1.43cqw, 28px);
+}
+#universe .metric {
+  font-size: clamp(22px, 3.36cqw, 64px);
+  overflow-wrap: anywhere;
+}
+#keepsake p {
+  text-align: center;
+  line-height: 1.7;
+}
+@container (max-width:603px) {
+  #universe[data-act='0'] #copy h1 {
+    font-size: clamp(29px, 9.1cqw, 42px);
+  }
+  #universe[data-act='0'] #copy .direct {
+    margin-top: 10px;
+  }
+  #universe .totals {
+    gap: 10px;
+    row-gap: 5px;
+  }
+  #universe .totals b {
+    font-size: clamp(10px, 3.13cqw, 14px);
+  }
+  #universe #hot .label {
+    font-size: 10px;
+  }
+  #universe .metric {
+    font-size: 25px;
+  }
+}
+@container (max-width:365px) {
+  #universe .totals {
+    gap: 5px;
+  }
+  .panel .demo {
+    display: none;
+  }
+}
+@media print {
+  #universe {
+    visibility: hidden;
+  }
+}

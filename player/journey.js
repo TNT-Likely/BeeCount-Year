@@ -1,0 +1,325 @@
+// The private player receives only the versioned aggregate embedded in this file.
+const R = JSON.parse(
+  new TextDecoder().decode(Uint8Array.from(atob($('#story').textContent), (c) => c.charCodeAt(0))),
+);
+let nodes = [],
+  phase = 1;
+const pad = (n) => String(n).padStart(2, '0');
+const escapeHtml = (text) =>
+  String(text)
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+    .replaceAll("'", '&#39;');
+const number = (n) => Number(n).toLocaleString('en-US');
+const unit = 10 ** R.digits;
+const currencyView = new Intl.NumberFormat('zh-CN', {
+  style: 'currency',
+  currency: R.currency,
+  minimumFractionDigits: R.digits,
+  maximumFractionDigits: R.digits,
+});
+const amount = (n) => (secret ? '••••' : currencyView.format(n / unit));
+const dateLabel = (d) => d.replaceAll('-', '.');
+const starting = Date.parse(R.start + 'T00:00:00Z');
+const orbitDays = R.days.map((qty, j) => {
+  const d = new Date(starting + 86400000 * j),
+    month = d.getUTCMonth() + 1,
+    day = d.getUTCDate();
+  const m = (d.getUTCFullYear() - R.year) * 12 + month - 1 - (day < R.firstDay ? 1 : 0);
+  return { qty, m, day, month, key: pad(month) + '.' + pad(day), iso: d.toISOString().slice(0, 10) };
+});
+const peakDayCount = max(...R.days, 1),
+  active = R.active,
+  days = R.monthlyDays;
+const startIx = R.days.findIndex((v) => v > 0),
+  endIx = R.days.findLastIndex((v) => v > 0);
+let recordRun = 0,
+  lastDay = 0,
+  run = 0,
+  seen = 0;
+for (const [i, d] of orbitDays.entries()) {
+  run = d.qty ? run + 1 : 0;
+  if (run > recordRun) {
+    recordRun = run;
+    lastDay = i;
+  }
+  // Distribute the rendering budget, including years with far more entries than particles.
+  d.particles =
+    floor(((seen + d.qty) * tracks.length) / R.entries) - floor((seen * tracks.length) / R.entries);
+  seen += d.qty;
+}
+const streakStart = lastDay - recordRun + 1,
+  monthWords = R.firstDay === 1 ? '月' : '月周期';
+const clockCount = R.hours,
+  spanNames = ['深夜', '上午', '下午', '夜晚'],
+  spanHours = ['00 – 06', '06 – 12', '12 – 18', '18 – 24'];
+const buckets = spanNames.map((_, i) => clockCount.slice(6 * i, 6 * i + 6).reduce((a, b) => a + b, 0));
+const busiest = buckets.indexOf(max(...buckets)),
+  modes = spanNames.filter((_, i) => buckets[i] === buckets[busiest]);
+const totals = R.totals?.map(Number),
+  prior = R.previous?.map(Number);
+const spend = R.months?.map((v) => Number(v[1])) || [],
+  wages = R.months?.map((v) => Number(v[0])) || [];
+const peaks = [max(1, ...spend), max(1, ...wages)];
+const available = spend.slice(0, R.monthCount);
+const peakMonth = available.length ? available.indexOf(max(...available)) : 0;
+mon = peakMonth;
+const colors = [
+  [[1, 0.61, 0.25], '#ffbe65'],
+  [[0.35, 0.72, 1], '#78c6ff'],
+  [[0.31, 1, 0.83], '#68ddcc'],
+  [[0.97, 0.47, 0.48], '#ff927e'],
+  [[0.74, 0.51, 1], '#c29aff'],
+];
+let edge = 0;
+const cats = R.categories.map((g, i) => {
+  const price = Number(g.minor),
+    weight = totals[1] ? price / totals[1] : g.count / max(1, R.expenseCount);
+  edge += weight * tracks.length;
+  return {
+    name: escapeHtml(g.name),
+    label: g.name,
+    short: escapeHtml(Array.from(g.name).slice(0, 4).join('') + (Array.from(g.name).length > 4 ? '…' : '')),
+    price,
+    weight,
+    share: Number((weight * 100).toFixed(1)),
+    count: g.count,
+    edge,
+    color: colors[i][1],
+    tint: colors[i][0],
+  };
+});
+function comparison(k) {
+  if (!prior) return { old: totals[1], newer: totals[0], labels: ['支出', '收入'] };
+  const value = (a) => (k === 2 ? a[0] - a[1] : a[k]);
+  return { old: value(prior), newer: value(totals), labels: [String(R.year - 1), String(R.year)] };
+}
+const storyDay = [],
+  bills = [];
+function addDay(index, name, label, headline, story) {
+  if (storyDay.includes(index) || index < 0 || storyDay.length >= 3) return;
+  const pos = bills.length,
+    d = orbitDays[index];
+  storyDay.push(index);
+  bills.push({
+    name,
+    label,
+    id: pad(pos + 1),
+    index,
+    date: d.key,
+    fullDate: dateLabel(d.iso),
+    headline,
+    qty: d.qty,
+    story,
+    ink: [amber, mint, pink][pos],
+    tone: ['#ffbb68', '#97e3ff', '#ff917a'][pos],
+  });
+}
+addDay(startIx, '最初的一天', '开篇', '第一次落笔', '这一年的记录，从这一天开始。');
+addDay(
+  R.days.indexOf(peakDayCount),
+  '笔数最多的一天',
+  '笔数峰值',
+  '星光最密的一天',
+  '当天共有 ' + number(peakDayCount) + ' 笔收支，是这一年的最高笔数。',
+);
+addDay(endIx, '最近的一天', '最新记录', '最后一次落笔', '这是这份年报中，最后一个有记录的日子。');
+addDay(
+  lastDay,
+  '连续的光',
+  '连续记录',
+  '接连亮起的日子',
+  '你在这里完成了连续 ' + recordRun + ' 天的记录。',
+);
+const mid = orbitDays.map((d, i) => (d.qty ? i : -1)).filter((i) => i >= 0);
+addDay(mid[floor(mid.length / 2)], '走到一半', '时间中点', '记账日的中点', '回头看，这段旅程已经过半。');
+const dreams = [
+  { name: '再去看海', line: '留给下一张去看海的车票。', accent: '#55dcff', light: [0.24, 0.81, 1] },
+  { name: '常回家看看', line: '把「有空回家」放进下一张车票。', accent: '#ffbf6f', light: [1, 0.61, 0.25] },
+  {
+    name: '学一件新事',
+    line: '给一直想学的那件事，留一个开始。',
+    accent: '#df9aff',
+    light: [0.83, 0.48, 1],
+  },
+];
+const artifacts = [
+  {
+    title: '第一次落笔',
+    date: orbitDays[startIx].key,
+    line: '有记录的日子，从这里开始。',
+    caption: '第一天',
+    color: '#ffbc70',
+    rgb: [1, 0.56, 0.24],
+  },
+  {
+    title: '最长的一段',
+    date: orbitDays[streakStart].key + ' – ' + orbitDays[lastDay].key,
+    line: '这 ' + recordRun + ' 天，每天都留下一点星光。',
+    caption: '最长连续',
+    color: '#60eeea',
+    rgb: [0.26, 1, 0.93],
+  },
+  {
+    title: '自己选的日子',
+    date: '',
+    line: '',
+    caption: '你的选择',
+    color: '#ebacce',
+    rgb: [1, 0.49, 0.77],
+  },
+];
+const emptyTrail = () => ({
+  pin: -1,
+  day: storyDay[0],
+  guess: -1,
+  part: 3,
+  layer: 0,
+  compare: 2,
+  exhibit: 0,
+  collected: 0,
+  dream: 0,
+  deposits: 4,
+});
+let trail = emptyTrail(),
+  galleryPose = 0,
+  sunPose = 3,
+  bloomPose = 4;
+function pinned() {
+  return trail.pin < 0 ? ticket : trail.pin;
+}
+function chosenMoment() {
+  const picked = bills[pinned()];
+  artifacts[2].date = picked.date;
+  artifacts[2].line = '「' + picked.name + '」那天，留下了 ' + number(picked.qty) + ' 笔记录。';
+}
+function addStars(t) {
+  return ((t & 1) > 0) + ((t & 2) > 0) + ((t & 4) > 0);
+}
+function resetData() {
+  trail = emptyTrail();
+  ticket = category = 0;
+  mon = peakMonth;
+  orbits = orbitTo = 0;
+  galleryPose = 0;
+  sunPose = 3;
+  bloomPose = 4;
+}
+function continueTrip() {
+  go(1);
+}
+function keepMemory() {
+  trail.pin = ticket;
+  trail.day = storyDay[ticket];
+  mon = orbitDays[trail.day].m;
+  go(2);
+}
+function badgeStep(v) {
+  return 1 << (v ?? trail.exhibit);
+}
+function pickBadge(v) {
+  let p = v ?? trail.exhibit;
+  trail.exhibit = p;
+  trail.collected |= badgeStep(p);
+  reviseScene();
+}
+function updateSpring(dt) {
+  const f = hold ? 1 : 1 - exp(-dt * 6);
+  galleryPose = lerp(galleryPose, trail.exhibit, f);
+  sunPose = lerp(sunPose, trail.part, f);
+  bloomPose = lerp(bloomPose, trail.deposits, f);
+}
+function reviseScene() {
+  updateSpring(0);
+  markup(idx, false);
+  render();
+  wake();
+}
+function orbitInput(v) {
+  if (idx === 2) trail.day = v;
+  else if (idx === 8) trail.deposits = v;
+  updateSpring(0);
+  showValues();
+  render();
+  wake();
+}
+function showValues() {
+  if (idx === 2) {
+    const a = orbitDays[trail.day],
+      em = bills.find((b) => b.index === trail.day);
+    $('#dateLine').textContent = a.month + ' 月 ' + a.day + ' 日';
+    $('#daily').textContent =
+      a.iso > R.through
+        ? '还没到这一天'
+        : a.qty
+          ? '这一天有 ' + number(a.qty) + ' 笔收支'
+          : '没有记录的一天';
+    $('#dayStory').textContent =
+      trail.day >= streakStart && trail.day <= lastDay
+        ? '连续记账的第 ' + (trail.day - streakStart + 1) + ' 天'
+        : em
+          ? em.name
+          : '有 ' + active + ' 个日子亮着灯。';
+  } else if (idx === 8) {
+    $('#weekly').textContent = amount(trail.deposits * 5 * unit);
+    $('#wishAmount').textContent = amount(trail.deposits * 5 * 52 * unit);
+  }
+}
+const interactive = [0, bills.length, orbitDays.length, 4, cats.length, 12, prior ? 3 : 1, 3, 3, 0];
+function selectedOption() {
+  return [
+    0,
+    ticket,
+    trail.day,
+    trail.part,
+    category,
+    mon,
+    prior ? trail.compare : 0,
+    trail.exhibit,
+    trail.dream,
+    0,
+  ][idx];
+}
+function select(step, to = null) {
+  if (txn || idx === 0 || idx === 9) return;
+  const oldFocus = document.activeElement?.id,
+    d = interactive[idx],
+    v = to ?? (selectedOption() + step + d) % d;
+  if (idx === 1) ticket = v;
+  if (idx === 2) trail.day = v;
+  if (idx === 3) {
+    trail.part = v;
+    if (trail.guess < 0) trail.guess = v;
+  }
+  if (idx === 4) {
+    let delta = v - category;
+    category = v;
+    if (abs(delta) > d / 2) delta += delta < 0 ? d : -d;
+    orbitTo -= (delta * TAU) / d;
+    if (hold) orbits = orbitTo;
+  }
+  if (idx === 5) mon = v;
+  if (idx === 6) trail.compare = v;
+  if (idx === 7) trail.exhibit = v;
+  if (idx === 8) trail.dream = v;
+  reviseScene();
+  if (oldFocus) document.getElementById(oldFocus)?.focus({ preventScroll: true });
+}
+const multipleHours = clockCount.filter(Boolean).length > 1;
+const route =
+  R.entries < 30
+    ? [0, 1, 2, 8, 9]
+    : [
+        0,
+        1,
+        2,
+        ...(multipleHours ? [3] : []),
+        ...(cats.length && totals[1] ? [4] : []),
+        ...(totals ? [5, 6] : []),
+        ...(active >= 3 ? [7] : []),
+        8,
+        9,
+      ];
+const stepTo = (d) => go(route[route.indexOf(idx) + d]);

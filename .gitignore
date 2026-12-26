@@ -1,0 +1,18 @@
+# Allow only source, audited assets, and local developer docs.
+*
+!/.gitignore
+!/README.md
+!/*.py
+!/*.command
+!/player/
+!/player/*.js
+!/player/*.css
+!/player/web.html
+!/assets/
+!/assets/logo.svg
+!/assets/clouds.webp
+!/assets/world.webp
+!/assets/web.mp3
+!/tests/
+!/tests/*.py
+!/tests/*.cjs
