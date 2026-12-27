@@ -1,4 +1,4 @@
-// Loaded only by the two public websites. The embedded host bundle remains opt-in.
+// Loaded only by the two public websites. App playback is managed by its foreground lifecycle.
 (() => {
   const hosted = !demo && self !== parent;
   const notifyHost = (action) => {

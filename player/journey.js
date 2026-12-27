@@ -42,7 +42,8 @@ for (const [i, d] of orbitDays.entries()) {
     lastDay = i;
   }
   // Distribute the rendering budget, including years with far more entries than particles.
-  d.particles = floor(((seen + d.qty) * tracks.length) / R.entries) - floor((seen * tracks.length) / R.entries);
+  d.particles =
+    floor(((seen + d.qty) * tracks.length) / R.entries) - floor((seen * tracks.length) / R.entries);
   seen += d.qty;
 }
 const streakStart = lastDay - recordRun + 1,
@@ -87,7 +88,8 @@ const cats = R.categories.map((g, i) => {
   };
 });
 function comparison(k) {
-  if (!prior) return { old: totals[1], newer: totals[0], labels: [L('Spending', '支出'), L('Income', '收入')] };
+  if (!prior)
+    return { old: totals[1], newer: totals[0], labels: [L('Spending', '支出'), L('Income', '收入')] };
   const value = (a) => (k === 2 ? a[0] - a[1] : a[k]);
   return { old: value(prior), newer: value(totals), labels: [String(R.year - 1), String(R.year)] };
 }
@@ -169,7 +171,11 @@ const dreams = [
   },
   {
     name: L('Home', '常回家看看'),
-    line: L('A visit to someone you miss.', '把「有空回家」放进下一张车票。', '把「有空回家」放進下一張車票。'),
+    line: L(
+      'A visit to someone you miss.',
+      '把「有空回家」放进下一张车票。',
+      '把「有空回家」放進下一張車票。',
+    ),
     accent: '#ffbf6f',
     light: [1, 0.61, 0.25],
   },
@@ -213,7 +219,12 @@ const artifacts = [
     rgb: [1, 0.49, 0.77],
   },
 ];
+const { markers, week, dayPeak, savings, highMonth, letters } = summarizeMoments();
 const emptyTrail = () => ({
+  milestone: markers.length - 1,
+  weekday: week.findIndex((w) => w.count === dayPeak),
+  ridge: highMonth,
+  letter: 0,
   pin: -1,
   day: storyDay[0],
   guess: -1,
@@ -287,12 +298,14 @@ function reviseScene() {
 function orbitInput(v) {
   if (idx === 2) trail.day = v;
   else if (idx === 8) trail.deposits = v;
+  else if (idx === 12) trail.ridge = v;
   updateSpring(0);
   showValues();
   render();
   wake();
 }
 function showValues() {
+  if (idx === 12) updateRidge();
   if (idx === 2) {
     const a = orbitDays[trail.day],
       em = bills.find((b) => b.index === trail.day);
@@ -318,7 +331,22 @@ function showValues() {
     $('#wishAmount').textContent = amount(trail.deposits * 5 * 52 * unit);
   }
 }
-const interactive = [0, bills.length, orbitDays.length, 4, cats.length, 12, prior ? 3 : 1, 3, 3, 0];
+const interactive = [
+  0,
+  bills.length,
+  orbitDays.length,
+  4,
+  cats.length,
+  12,
+  prior ? 3 : 1,
+  3,
+  3,
+  0,
+  markers.length,
+  7,
+  savings.length,
+  letters.length,
+];
 function selectedOption() {
   return [
     0,
@@ -331,6 +359,10 @@ function selectedOption() {
     trail.exhibit,
     trail.dream,
     0,
+    trail.milestone,
+    trail.weekday,
+    trail.ridge,
+    trail.letter,
   ][idx];
 }
 function select(step, to = null) {
@@ -355,6 +387,10 @@ function select(step, to = null) {
   if (idx === 6) trail.compare = v;
   if (idx === 7) trail.exhibit = v;
   if (idx === 8) trail.dream = v;
+  if (idx === 10) trail.milestone = v;
+  if (idx === 11) trail.weekday = v;
+  if (idx === 12) trail.ridge = v;
+  if (idx === 13) trail.letter = v;
   reviseScene();
   if (oldFocus) document.getElementById(oldFocus)?.focus({ preventScroll: true });
 }
@@ -366,10 +402,15 @@ const route =
         0,
         1,
         2,
+        ...(markers.length ? [10] : []),
+        ...(week.filter((w) => w.active).length >= 2 ? [11] : []),
         ...(multipleHours ? [3] : []),
         ...(cats.length && totals[1] ? [4] : []),
-        ...(totals ? [5, 6] : []),
+        ...(totals ? [5] : []),
+        ...(savings.length && days.filter(Boolean).length >= 2 ? [12] : []),
+        ...(totals ? [6] : []),
         ...(active >= 3 ? [7] : []),
+        ...(letters.length >= 2 ? [13] : []),
         8,
         9,
       ];

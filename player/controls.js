@@ -115,8 +115,19 @@ init()
     // The invitation is the cover. Manual visits still start on the cover.
     if (embedded && R.invited === true) go(1, true);
     $('#boot').hidden = true;
-    if (R.source === 'web' && parent !== window) parent.postMessage('annual-story-ready', '*');
-    if (R.source === 'app') window.YearPoster?.postMessage('ready');
+    if (R.source === 'app') setupAppMusic();
+    if (!embedded) return;
+    // Give the browser a paint between revealing the stage and removing the
+    // host's opaque loading layer. Playback never blocks this handshake.
+    requestAnimationFrame(() =>
+      requestAnimationFrame(() => {
+        if (R.source === 'web' && parent !== window) parent.postMessage('annual-story-ready', '*');
+        if (R.source === 'app') {
+          if (window.YearPoster) window.YearPoster.postMessage('ready');
+          else window.setAnnualActive(true);
+        }
+      }),
+    );
   })
   .catch(() => {
     $('#boot span').innerHTML = L(

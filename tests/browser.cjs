@@ -63,7 +63,13 @@ async function verify(browser, width, height) {
     );
     await p.locator('#start').waitFor();
     await state(0);
-    if (demo) check(await p.evaluate((lang) => R.source === 'demo' && locale === lang && $('#language').value === lang, process.env.STORY_LANG || 'en'));
+    if (demo)
+      check(
+        await p.evaluate(
+          (lang) => R.source === 'demo' && locale === lang && $('#language').value === lang,
+          process.env.STORY_LANG || 'en',
+        ),
+      );
     check(
       await p.evaluate(() => {
         const source = demo
@@ -83,7 +89,7 @@ async function verify(browser, width, height) {
       await p.evaluate(
         () =>
           secret &&
-          route.length === 10 &&
+          route.length === 14 &&
           R.entries === R.days.reduce((a, b) => a + b, 0) &&
           tracks.length === orbitDays.reduce((a, b) => a + b.particles, 0),
       ),
@@ -104,6 +110,34 @@ async function verify(browser, width, height) {
     check(await p.evaluate(() => lastDay === trail.day));
     await shot('days');
     await click('#next');
+    await state(10);
+    await click('#opt0');
+    check(
+      await p.evaluate(() => {
+        const { goal, index } = markers[trail.milestone];
+        const before = R.days.slice(0, index).reduce((a, b) => a + b, 0);
+        return before < goal && before + R.days[index] >= goal;
+      }),
+    );
+    await shot('milestone');
+    await click('#revisitDay');
+    await state(2);
+    check(await p.evaluate(() => trail.day === markers[0].index));
+    await click('#next');
+    await state(10);
+    await click('#next');
+    await state(11);
+    await click('#opt5');
+    check(
+      await p.evaluate(
+        () =>
+          trail.weekday === 5 &&
+          week.reduce((n, w) => n + w.count, 0) === R.entries &&
+          week.reduce((n, w) => n + w.active, 0) === R.active,
+      ),
+    );
+    await shot('week');
+    await click('#next');
     await state(3);
     await click('#opt2');
     check(await p.evaluate(() => trail.guess === 2));
@@ -122,6 +156,24 @@ async function verify(browser, width, height) {
     await shot('months');
     check(await p.evaluate(() => trail.layer === 1 && $('#copy .metric').textContent === amount(wages[mon])));
     await click('#next');
+    await state(12);
+    await p.locator('#dial').fill('0');
+    check(
+      await p.evaluate(
+        () => trail.ridge === 0 && $('#ridgeValue').textContent.includes(amount(wages[0] - spend[0])),
+      ),
+    );
+    await click('#hide');
+    check(
+      await p.evaluate(
+        () =>
+          $('#ridgeValue').textContent.includes('••••') &&
+          $('#dial').getAttribute('aria-valuetext').includes('••••'),
+      ),
+    );
+    await shot('ridge');
+    await click('#hide');
+    await click('#next');
     await state(6);
     await click('#opt0');
     await click('#opt2');
@@ -133,6 +185,13 @@ async function verify(browser, width, height) {
     check(await p.evaluate(() => trail.collected === 7));
     await shot('hall');
     await click('#lightDoor');
+    await state(13);
+    await click('#opt1');
+    check(
+      await p.evaluate(() => trail.letter === 1 && letters.reduce((n, l) => n + l.count, 0) === R.entries),
+    );
+    await shot('letter');
+    await click('#next');
     await state(8);
     await click('#opt2');
     await p.locator('#dial').evaluate((d) => {
@@ -185,7 +244,7 @@ async function verify(browser, width, height) {
       height,
       gpu ? 'WebGL' : 'software',
       fullMotion ? 'animated' : 'reduced motion',
-      '10 scenes, privacy, poster, keyboard and no network OK',
+      '14 scenes, privacy, poster, keyboard and no network OK',
     );
   } finally {
     if (errors.length) console.log('Browser issues', errors.slice(0, 3));

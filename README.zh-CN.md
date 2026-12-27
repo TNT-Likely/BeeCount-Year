@@ -34,7 +34,7 @@ python3 bundle.py
 ~~~
 
 - 将 `dist/player.html` 分别放到 App 的 `assets/year/player.html` 和 Cloud 的 `frontend/apps/web/src/annual-story/player.html`。Cloud 还需复制 `dist/annual_story.py` 到 `src/annual_story.py`。两个仓库均随源码固定文件和上游版本，构建时无须访问 GitHub。
-- 宿主将汇总中的 `source` 设为 `app` 或 `web`，播放器隐藏重复标志，默认静音。从跨年邀请进入时额外传入 `invited: true`，跳过片头。就绪信号为 App 的 `YearPoster` 消息 `ready` 或网页父窗口收到的 `annual-story-ready`，均不带账务数据。网页接收方须校验消息来自当前播放器窗口。
+- 宿主将汇总中的 `source` 设为 `app` 或 `web`，两端均隐藏重复标志。Cloud 默认静音。App 在首帧就绪及恢复前台时调用 `window.setAnnualActive(true)` 播放离线配乐，退后台或关闭时传入 `false` 暂停。手动静音在本次观看期间持续有效。从跨年邀请进入时额外传入 `invited: true`，跳过片头。就绪信号为 App 的 `YearPoster` 消息 `ready` 或网页父窗口收到的 `annual-story-ready`，均不带账务数据。网页接收方须校验消息来自当前播放器窗口。
 - 宿主只替换三种标记。年份 `@YEAR@` 取整数，`@LABEL@` 取固定来源说明，`@DATA@` 取年度汇总 JSON 的 UTF-8 Base64。用户输入不可直接拼入 HTML 或脚本。脚本由 CSP 哈希锁定，禁止联网。
 - 汇总格式见 `report.py` 的 `rollup` 和 `tests/fixture.py`。schema 为 1，source 为 app、web、cloud 或 test。日期为本地日历日，金额为最小单位的十进制整数字符串。没有有效收支时由宿主展示空态。
 - App 用系统 WebView 载入内存 HTML，YearPoster 通道只发送 ready 和用户点选的 PNG。Cloud 通过不允许同源访问的沙盒 iframe 展示。两个宿主都不会向播放器传递登录令牌。播放器支持英文、简体中文和繁體中文，未指定时使用英文。
@@ -66,7 +66,7 @@ python3 year.py --year 2026 --zone Asia/Shanghai --locale zh-CN
 
 `report.py` 计算本地时区的统计年和上年同期，按账本起始日划分十二期，排除转账和不计统计项。Cloud 工作区的总笔数可能还含转账。每日只保留收支笔数，消费时段按支出记录时间统计。支出按一级分类分组，超过五类时合并第五名及之后的分类。按本位币、币种小数位和最小单位汇总。缺外币折算值时保留计数，省略受影响的金额统计。年内的未来记录不计入本次快照。
 
-`render.py` 组装 `player/` 和 `assets/`。现有十幕原型的星球、粒子、拱门、花朵、蜜蜂与原配乐都随包。去掉了公网双屏中继、示例账单、自动续播记录、宣传视频和在线创作入口。只有当记录足够、数据可用时才展示对应章节。1 到 29 笔使用五幕短线。
+`render.py` 组装 `player/` 和 `assets/`。完整旅程最多十四幕，新增记账里程碑、七日星系、结余山脉、四季来信。按账本月周期计算结余与季度，跳过空季度和未来月份，缺汇率时省略结余山脉。星球、粒子、拱门、花朵、蜜蜂与原配乐都随包。去掉了公网双屏中继、示例账单、自动续播记录、宣传视频和在线创作入口。只有当记录足够、数据可用时才展示对应章节。1 到 29 笔使用五幕短线。
 
 输出位于 `~/Library/Application Support/BeeCount/YearLocal/`，目录为 0700，文件为 0600。
 

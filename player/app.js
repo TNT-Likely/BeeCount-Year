@@ -228,6 +228,8 @@ function toggleMotion() {
   wake();
 }
 async function init() {
+  // Fill the viewport before texture decoding, including on a cold WebView.
+  fit();
   await Promise.all([$('#atlas').decode(), sky.decode(), $('#brandImage').decode()]);
   readMap();
   setupGPU();
@@ -270,10 +272,53 @@ async function init() {
         render();
       }
     } else {
-      if (!$('#sound').classList.contains('muted')) music.play().catch(() => setMuted(true));
+      if (R.source !== 'app' && !$('#sound').classList.contains('muted'))
+        music.play().catch(() => setMuted(true));
       wake();
     }
   });
+}
+// Flutter releases the first frame and grants foreground playback together.
+// Keep the user's choice separate from OS pauses and rejected play() calls.
+function setupAppMusic() {
+  let active = false;
+  let wanted = true;
+  let blocked = false;
+  const sync = async (manual = false) => {
+    if (!active || !wanted || document.hidden) {
+      music.pause();
+      if (!wanted) setMuted(true);
+      return;
+    }
+    if (!music.paused) return;
+    blocked = false;
+    try {
+      music.volume = 0.4;
+      await music.play();
+      if (active && wanted && !document.hidden) setMuted(false);
+    } catch (error) {
+      if (!music.paused || !active || document.hidden || !wanted) return;
+      blocked = error.name === 'NotAllowedError';
+      setMuted(true);
+      if (manual && error.name !== 'AbortError')
+        note(L('Tap to try music again.', '轻点配乐按钮重试', '輕點配樂按鈕重試'));
+    }
+  };
+  window.setAnnualActive = (value) => {
+    active = value;
+    sync();
+  };
+  $('#sound').onclick = () => {
+    wanted = music.paused;
+    sync(true);
+  };
+  const retry = (event) => {
+    if (blocked && wanted && event.isTrusted && !event.target.closest?.('#sound')) sync();
+  };
+  document.addEventListener('pointerup', retry, true);
+  document.addEventListener('keydown', retry, true);
+  document.addEventListener('visibilitychange', () => sync());
+  window.addEventListener('pagehide', () => window.setAnnualActive(false));
 }
 function setMuted(isMuted) {
   let b = $('#sound');
@@ -446,7 +491,7 @@ function keyAction(e) {
       : 0;
   if (!d) return;
   e.preventDefault();
-  if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && idx > 0 && idx < 9) {
+  if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && idx > 0 && idx !== 9) {
     select(d);
     return;
   }

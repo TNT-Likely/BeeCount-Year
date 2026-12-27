@@ -16,6 +16,7 @@ PARTS = (
     "locale",
     "stage",
     "journey",
+    "moments",
     "spaces",
     "room",
     "chapters",
