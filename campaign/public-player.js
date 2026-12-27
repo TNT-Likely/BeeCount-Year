@@ -1,6 +1,6 @@
 // Send fixed commands only. The report stays inside the sandbox.
 const inviteMark = new Image();
-inviteMark.src = 'data:image/png;base64,@QR@';
+inviteMark.src = 'data:image/png;base64,' + playCodes[locale];
 const isFile = R.source === 'csv';
 function addAction(target, caption, action) {
   const button = document.createElement('button');
@@ -43,9 +43,9 @@ markup = function (...args) {
 addAction($('#keepsake>div'), L('Invite', '邀请', '邀請'), 'invite');
 $('#keepsake>div').style.cssText = 'gap:8px;flex-wrap:wrap;justify-content:center';
 $('#keepsake p').textContent = L(
-  'Only your year, wish and orbit type appear. The QR opens a fresh invitation.',
-  '仅保留年份、心愿与星球类型。二维码只打开邀请入口。',
-  '僅保留年份、心願與星球類型。QR Code 只開啟邀請入口。',
+  'Only your year, wish and orbit type appear. Scan to try the quiz.',
+  '仅保留年份、心愿与星球类型。扫码就能测星球。',
+  '僅保留年份、心願與星球類型。掃碼就能測星球。',
 );
 poster = function () {
   if (txn || idx !== 9) return;
@@ -70,19 +70,12 @@ poster = function () {
       c.fillStyle = ink;
       c.fillText(s, 720, y, 1280);
     };
-    const badge =
-      recordRun >= 14
-        ? L('Steady Sun', '恒星守望者', '恆星守望者')
-        : R.expenseCount && busiest === 0
-          ? L('Midnight Comet', '深夜彗星', '深夜彗星')
-          : R.active >= 100
-            ? L('Orbit Keeper', '环星旅行家', '環星旅行家')
-            : L('Stardust Explorer', '星尘探索者', '星塵探索者');
+    const badge = OrbitPersonality.profile(OrbitPersonality.fromStory(R), locale).name;
     line('B E E C O U N T    /    ' + R.year, 128, 34, '#ffcb80');
     line(badge, 265, 100);
     line(L('Next year · ', '明年，想', '明年，想') + dreams[trail.dream].name, 358, 42);
-    line(L('What does your year look like?', '你的这一年，是什么星球？', '你的這一年，是什麼星球？'), 1495, 54);
-    c.drawImage(inviteMark, 600, 1550, 240, 240);
+    line(L('Scan to find your planet', '扫码测测你的星球', '掃碼測測你的星球'), 1495, 54);
+    c.drawImage(inviteMark, 609, 1560, 222, 222);
     line('@HOST@', 1856, 34, '#e4e7f0');
     $('#art').src = paper.toDataURL('image/png');
   } finally {

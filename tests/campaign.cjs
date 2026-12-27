@@ -102,6 +102,13 @@ async function check(browser, width, lang) {
       lang,
       true,
     ]);
+    await p.click('#quiz');
+    await p.locator('#profileName').waitFor();
+    const name = { en: 'Joyful Black Hole', 'zh-CN': '快乐黑洞', 'zh-TW': '快樂黑洞' }[lang];
+    assert.equal(await p.innerText('#profileName'), name);
+    assert.equal(await p.locator('#social [data-answer]').count(), 0);
+    assert.equal(await p.locator('#retrySocial').isVisible(), false);
+    await p.click('#social .close');
     await child.locator('#overview').click();
     await child.locator('#makeCard').click();
     await child.locator('#art').evaluate((el) => el.decode());
@@ -113,11 +120,15 @@ async function check(browser, width, lang) {
     if (process.env.SHOTS) await saved.saveAs(path.join(process.env.SHOTS, 'public-' + width + '.png'));
     await child.locator('#keepsake>div button').last().click();
     await p.locator('#invitation').waitFor();
-    assert.equal(await p.inputValue('#link'), origin + '#join');
+    assert.equal(await p.inputValue('#link'), origin + '?lang=' + lang + '#play');
     await p.click('#invitation .close');
     await p.click('#openImport');
     await child.locator('#start').waitFor();
     assert.equal(await (await frame()).evaluate(() => R.source), 'sample');
+    await p.click('#quiz');
+    await p.locator('#social [data-answer="0"]').waitFor();
+    assert.equal(await p.getAttribute('#saveSocial', 'href'), null);
+    await p.click('#social .close');
     await p.click('#openImport');
     const synthetic =
       '类型,分类,金额,币种,备注,时间\n支出,</script><img>,81.90,USD,PRIVATE,2024-01-15 13:00:00\n收入,Food,9,CNY,PRIVATE,2024-03-01 14:01:00';
@@ -131,6 +142,13 @@ async function check(browser, width, lang) {
       ['0', '8190'],
       5,
     ]);
+    await p.click('#quiz');
+    assert.equal(await p.innerText('#profileName'), lang === 'en' ? 'New Planet' : '新生行星');
+    await p.click('#inviteSocial');
+    await p.click('#invitation [data-wish="2"]');
+    assert.equal(await p.inputValue('#link'), origin + '?lang=' + lang + '#pair=2');
+    await p.click('#invitation .close');
+    await p.click('#social .close');
     await child.locator('#start').click();
     await child.locator('#chooseMemory').click();
     await child.locator('#longest').click();

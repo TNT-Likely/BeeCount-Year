@@ -4,9 +4,10 @@ const chosen = new URLSearchParams(location.search).get('lang');
 let language = languages.includes(chosen) ? chosen : 'en';
 const t = (en, cn, tw = cn) => (language === 'en' ? en : language === 'zh-TW' ? tw : cn);
 const from64 = (s) => new TextDecoder().decode(Uint8Array.from(atob(s), (c) => c.charCodeAt(0)));
-const template = from64(el('storyTemplate').content.textContent);
+const template = from64(el('storyTemplate').content.textContent)
+  .replace('@WORLD@', el('atlas').src.split(',')[1])
+  .replace('@SKY@', el('cloud').src.split(',')[1]);
 const sample = JSON.parse(from64(el('sample').content.textContent));
-const inviteURL = el('link').value;
 let playMusic = true,
   folded = false;
 let data = null,
@@ -45,10 +46,12 @@ function translate() {
   el('lang').ariaLabel = t('Language', '语言', '語言');
   document.querySelectorAll('.close').forEach((btn) => (btn.ariaLabel = t('Close', '关闭', '關閉')));
   const labels = {
-    openImport: current
+    quiz: current ? t('My planet', '我的人格') : t('Planet quiz', '三题测星球', '三題測星球'),
+    importLabel: current
       ? t('Clear & exit', '清除并退出', '清除並離開')
       : t('Import CSV', '导入账本', '匯入帳本'),
-    invite: t('Invite', '邀请好友', '邀請好友'),
+    shortImport: current ? 'Clear' : 'CSV',
+    invite: t('Invite', '邀请', '邀請'),
     eyebrow: t('On this device only', '仅在本机处理', '僅在本機處理'),
     heading: t('Turn your year into stars', '把这一年变成星空', '把這一年變成星空'),
     privacy: t(
@@ -80,16 +83,11 @@ function translate() {
       '仅统计所选币种，排除转账和未来记录。标准 CSV 缺少“不计统计”标记和折算金额，结果可能与 App 不同。',
       '僅統計所選幣種，排除轉帳與未來紀錄。標準 CSV 缺少「不計統計」標記及換算金額，結果可能與 App 不同。',
     ),
-    ask: t('What does your year look like?', '你的这一年，是什么星球？', '你的這一年，是什麼星球？'),
-    shareInfo: t(
-      'This link opens a fresh start for a friend. It never includes your file, story, amounts or choices.',
-      '朋友打开的是独立入口。链接和二维码都不含文件、个人年报、金额或选择。',
-      '朋友開啟的是獨立入口。連結與 QR Code 都不含檔案、個人年報、金額或選擇。',
-    ),
     copyLink: t('Copy invitation link', '复制邀请链接', '複製邀請連結'),
     shareLink: t('Share invitation', '分享邀请', '分享邀請'),
   };
   for (const [key, value] of Object.entries(labels)) el(key).textContent = value;
+  el('openImport').ariaLabel = labels.importLabel;
 }
 function play() {
   translate();
@@ -246,28 +244,7 @@ el('example').onclick = () => {
   link.href = 'data:text/csv;charset=utf-8;base64,@CSV@';
   link.click();
 };
-function invite() {
-  el('notice').textContent = '';
-  el('shareLink').hidden = !navigator.share;
-  el('invitation').showModal();
-}
-el('invite').onclick = invite;
-el('copyLink').onclick = async () => {
-  try {
-    await navigator.clipboard.writeText(inviteURL);
-    el('notice').textContent = t('Link copied', '已复制链接', '已複製連結');
-  } catch {
-    el('link').select();
-    el('notice').textContent = t('Copy the selected link', '请复制选中的链接', '請複製選取的連結');
-  }
-};
-el('shareLink').onclick = async () => {
-  try {
-    await navigator.share({ title: 'BeeCount Year', text: el('ask').textContent, url: inviteURL });
-  } catch (e) {
-    if (e.name !== 'AbortError') el('link').select();
-  }
-};
+const social = initSocial();
 window.addEventListener('message', (e) => {
   if (e.source !== el('view').firstElementChild?.contentWindow) return;
   if (e.data === 'enable-music' || e.data === 'mute-music') playMusic = e.data === 'enable-music';
@@ -275,7 +252,7 @@ window.addEventListener('message', (e) => {
     folded = e.data === 'hide-top';
     document.querySelector('header').hidden = folded;
   }
-  if (e.data === 'invite') invite();
+  if (e.data === 'invite') social.invite();
   if (e.data === 'import' && !current) showImport();
 });
 function activateMusic(event) {
@@ -284,6 +261,7 @@ function activateMusic(event) {
 }
 for (const type of ['click', 'keydown']) document.addEventListener(type, activateMusic, true);
 window.addEventListener('pagehide', () => {
+  for (const dialog of document.querySelectorAll('dialog[open]')) dialog.close();
   discard();
   current = null;
   el('view').replaceChildren();
@@ -292,4 +270,5 @@ window.addEventListener('pageshow', (e) => {
   if (e.persisted) play();
 });
 play();
-if (location.hash === '#join') showImport();
+social.openLink();
+window.addEventListener('hashchange', social.openLink);

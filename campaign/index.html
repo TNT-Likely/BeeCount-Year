@@ -7,10 +7,10 @@
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-@HOSTHASH@' 'sha256-@PLAYERHASH@'; style-src 'unsafe-inline'; img-src data:; media-src data:; frame-src 'self'; form-action 'none'; object-src 'none'; base-uri 'none'; connect-src 'none'">
 <title>BeeCount Year · A Year in Orbit</title>
-<meta name="description" content="A year of spending, told in stars. Explore a fictional year or turn a BeeCount CSV into a 3D story entirely in your browser.">
+<meta name="description" content="Find your planet in three questions, make a New Year plan with a friend, or explore a BeeCount CSV in 3D on your device.">
 <link rel="canonical" href="https://@HOST@/">
 <meta property="og:title" content="What did your year look like in stars?">
-<meta property="og:description" content="Explore a year in orbit. Bring a BeeCount CSV or try the sample, then share a star map without your amounts.">
+<meta property="og:description" content="Meet your planet in three questions or pick a wish to make a postcard with a friend. No account needed.">
 <meta property="og:image" content="https://@HOST@/cover.jpg">
 <meta property="og:url" content="https://@HOST@/">
 <meta property="og:type" content="website">
@@ -22,7 +22,8 @@
 <header>
   <div id="brand"><img alt="" src="data:image/svg+xml;base64,@BRAND@"><b>BeeCount</b><span>Year</span></div>
   <div id="controls">
-    <button id="openImport" class="gold"></button>
+    <button id="quiz" class="gold"></button>
+    <button id="openImport"><span id="importLabel"></span><span id="shortImport"></span></button>
     <button id="invite"></button>
     <select id="lang"><option value="en">EN</option><option value="zh-CN">简体</option><option value="zh-TW">繁體</option></select>
     @GITHUB@
@@ -51,10 +52,42 @@
   </div>
   <p role="alert" id="error" hidden></p>
 </dialog>
-<dialog id="invitation">
+<dialog id="social" aria-labelledby="activity">
+  <section id="universe">
+    <canvas id="stars" aria-hidden="true"></canvas>
+    <img src="data:image/webp;base64,@WORLD@" id="atlas" alt="" hidden>
+    <img src="data:image/webp;base64,@SKY@" id="cloud" alt="" hidden>
+    <div class="socialBar"><img alt="" width="22" height="22" src="data:image/svg+xml;base64,@BRAND@"><b>BeeCount</b><span id="activity"></span></div>
+    <button class="close" type="button">×</button>
+    <div id="question">
+      <small id="progress"></small>
+      <h1 id="prompt" tabindex="-1"></h1>
+      <p id="hint"></p>
+      <div class="picks" id="answers"></div>
+    </div>
+    <div id="result" hidden>
+      <div id="match"></div>
+      <h1 id="profileName" tabindex="-1"></h1>
+      <h1 id="pairTitle" tabindex="-1"></h1>
+      <p id="line"></p>
+      <div class="actions">
+        <a class="gold" id="saveSocial" download></a>
+        <button id="inviteSocial"></button>
+      </div>
+      <div class="actions">
+        <button id="retrySocial"></button>
+        <button id="importSocial"></button>
+      </div>
+      <p role="alert" id="posterError" hidden></p>
+    </div>
+  </section>
+</dialog>
+<dialog id="invitation" aria-labelledby="ask">
   <button class="close" type="button">×</button><small>BEECOUNT YEAR</small><h1 id="ask"></h1>
-  <p id="shareInfo"></p><img id="qr" width="156" height="156" alt="QR" src="data:image/png;base64,@QR@">
-  <input id="link" readonly aria-label="URL" value="https://@HOST@/#join">
+  <p id="shareInfo" aria-live="polite"></p>
+  <div class="picks" id="wishes"></div>
+  <img id="qr" width="148" height="148" alt="QR">
+  <input id="link" readonly aria-label="URL">
   <button class="gold wide" id="copyLink"></button><button class="wide" id="shareLink"></button>
   <p id="notice" role="status"></p>
 </dialog>
