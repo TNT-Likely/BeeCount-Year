@@ -9,8 +9,33 @@ const brief = [
   L('Gallery', '展厅', '展廳'),
   L('Wish', '心愿', '心願'),
   L('Home', '归航', '歸航'),
+  L('Milestones', '里程碑'),
+  L('Week', '七日'),
+  L('Ridge', '山脉', '山脈'),
+  L('Letters', '来信', '來信'),
 ];
-const stages = [hero, tunnel, orbitJournal, clockSea, solar, tide, doubleYear, vault, flower, home];
+const stages = [
+  hero,
+  tunnel,
+  orbitJournal,
+  clockSea,
+  solar,
+  tide,
+  doubleYear,
+  vault,
+  flower,
+  home,
+  milestoneStage,
+  weekStage,
+  ridgeStage,
+  letterStage,
+];
+const momentHints = [
+  L('Choose a milestone', '点选笔数，回到那一天', '點選筆數，回到那一天'),
+  L('Tap the seven planets', '点选七颗行星', '點選七顆行星'),
+  L('Trace your monthly balance', '沿山脊查看每月结余', '沿山脊查看每月結餘'),
+  L('Read your postcards', '翻阅四季明信片', '翻閱四季明信片'),
+];
 const miniDesc = [
   L('Revisit ', '回到你的 ') + R.year,
   L('Pick a day to keep', '留住某一天'),
@@ -24,6 +49,7 @@ const miniDesc = [
   L('Light up three doorways', '点亮三扇记忆之门', '點亮三扇記憶之門'),
   L('Plant a wish for next year', '给明年留一颗种子', '給明年留一顆種子'),
   L('Take home a star map', '带一张星图回家', '帶一張星圖回家'),
+  ...momentHints,
 ];
 const headerNote = L(
   'Income and expenses only. Transfers and excluded entries are left out',
@@ -94,7 +120,7 @@ function markup(n, animate = true) {
     '">';
   const section = (name, id) => '<button id="' + id + '" class="lined">' + name + icon('arrow') + '</button>';
   root.dataset.act = n;
-  root.dataset.page = [0, 1, 'orbit', 'clock', 2, 3, 'twin', 'hall', 'wish', 4][n];
+  root.dataset.page = [0, 1, 'orbit', 'clock', 2, 3, 'twin', 'hall', 'wish', 4][n] ?? 'moment';
   $('#n').innerHTML = '<b>' + pad(pos + 1) + '</b> / ' + pad(route.length);
   $('#prev').disabled = n === 0;
   ico(
@@ -118,11 +144,26 @@ function markup(n, animate = true) {
   const span = dateLabel(R.start) + ' — ' + dateLabel(R.through);
   let html = '';
   switch (n) {
+    case 10:
+      html = milestoneCopy(heading, choices, section);
+      break;
+    case 11:
+      html = weekCopy(heading, choices);
+      break;
+    case 12:
+      html = ridgeCopy(heading, range);
+      break;
+    case 13:
+      html = letterCopy(heading, choices, section);
+      break;
     case 0:
       html =
         heading(
-          L('A year in orbit &nbsp; / &nbsp; ', '一笔一光年 &nbsp; / &nbsp; ', '一筆一光年 &nbsp; / &nbsp; ') +
-            R.year,
+          L(
+            'A year in orbit &nbsp; / &nbsp; ',
+            '一笔一光年 &nbsp; / &nbsp; ',
+            '一筆一光年 &nbsp; / &nbsp; ',
+          ) + R.year,
           L('You lit up<br><strong>', '这一年，<br>有 <strong>', '這一年，<br>有 <strong>') +
             active +
             L(
@@ -166,7 +207,12 @@ function markup(n, animate = true) {
           '<span id="dateLine"></span>',
         ) +
         '<p class="lead" id="daily"></p><p class="reveal" id="dayStory"></p>' +
-        range(L('Find a day', '调到这一年的某一天', '調到這一年的某一天'), trail.day, 0, orbitDays.length - 1) +
+        range(
+          L('Find a day', '调到这一年的某一天', '調到這一年的某一天'),
+          trail.day,
+          0,
+          orbitDays.length - 1,
+        ) +
         '<div class="scaleLabel"><span>' +
         orbitDays[0].key +
         '</span><span>' +
@@ -291,7 +337,11 @@ function markup(n, animate = true) {
         '</div><p class="small">' +
         (prior
           ? L('Compared with last year', '与上年同期相比', '與上年同期相比') + ratio
-          : L('No comparable period last year.', '本年度没有可比较的上年记录', '本年度沒有可比較的上年記錄')) +
+          : L(
+              'No comparable period last year.',
+              '本年度没有可比较的上年记录',
+              '本年度沒有可比較的上年記錄',
+            )) +
         '</p>' +
         (prior
           ? choices([L('Income', '收入'), L('Spending', '支出'), L('Balance', '结余', '結餘')], v, 'years')
@@ -405,9 +455,13 @@ function markup(n, animate = true) {
     trail.day = lastDay;
     reviseScene();
   });
+  bind('revisitDay', () => {
+    trail.day = n === 10 ? markers[trail.milestone].index : letters[trail.letter].peak;
+    go(2);
+  });
   bind('returnHome', () => go(9));
   bind('lightDoor', () => {
-    if (trail.collected === 7) go(8);
+    if (trail.collected === 7) stepTo(1);
     else if (trail.collected & badgeStep())
       select(
         0,
@@ -450,6 +504,7 @@ function markup(n, animate = true) {
     L('Tap a door to collect its light', '点选拱门　集齐三束光', '點選拱門　集齊三束光'),
     L('Move the slider to grow your wish', '滑动调整　让心愿开花', '滑動調整　讓心願開花'),
     L('Drag to rotate the bee', '拖动蜜蜂　改变视角', '拖曳蜜蜂　改變視角'),
+    ...momentHints,
   ];
   $('#hint').innerHTML = icon('mouse') + hints[n];
   const len = n === 4 ? cats.length : n === 5 ? 12 : 0;
@@ -477,6 +532,10 @@ function markup(n, animate = true) {
 }
 
 function view(n) {
+  if (n >= 10)
+    return mobile
+      ? [W * 0.5, H * 0.3, min(W * 0.219, H * (n === 11 ? 0.122 : 0.139))]
+      : [W * 0.726, H * 0.47, min(W * 0.121, H * 0.217)];
   if (mobile)
     return [
       W * 0.5,
@@ -505,7 +564,7 @@ function placeLabels() {
   });
 }
 function hit(x, y) {
-  if (![2, 3, 4, 5, 6, 7].includes(idx)) return -1;
+  if (![2, 3, 4, 5, 6, 7, 11, 12].includes(idx)) return -1;
   let picked = -1,
     best = Infinity;
   nodes.forEach((node, i) => {
@@ -526,6 +585,8 @@ function hit(x, y) {
       if (abs(x - node[0]) > node[2] + 5 || abs(y - node[1]) > node[2] * 2.23) return;
       d = abs(x - node[0]);
     }
+    if (idx === 11 && d > max(21, node[2] + 12)) return;
+    if (idx === 12 && d > 18) return;
     if (d < best) {
       picked = i;
       best = d;

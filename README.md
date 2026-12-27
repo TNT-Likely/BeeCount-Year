@@ -31,6 +31,8 @@ These screens use the downloadable sample CSV. The 2025 example starts each mont
 
 ## Try it
 
+A full journey has up to fourteen chapters. Revisit the date of a milestone, explore weekdays as seven planets, trace monthly income minus spending on a ridge, and flip through quarterly postcards. Empty quarters and future months are skipped. Incomplete currency conversions hide the ridge. Ledgers with fewer than 30 entries keep the five-chapter route.
+
 Scroll or press ↑ and ↓ to move between chapters. Drag to rotate the scene. Use ← and → to explore a chapter, or open **Chapters** to jump ahead. The arrow at the top hides or restores the controls without leaving your chapter. The public sites try to play the soundtrack on arrival. If your browser blocks autoplay, tap or click to start it. The waveform button mutes or resumes the music. On the CSV site, muting carries over when you switch languages or load a ledger. English opens first. Simplified and Traditional Chinese are also available.
 
 Download **BeeCount-Year-demo.html** from [Releases](https://github.com/TNT-Likely/BeeCount-Year/releases) for the offline experience. To build it from source, use Python 3.10+ with an IANA time zone database.
@@ -55,6 +57,8 @@ python3 bundle.py
 
 The host supplies an integer `@YEAR@`, a fixed `@LABEL@`, and `@DATA@` containing Base64-encoded UTF-8 JSON. See [the schema producer](report.py) and [the synthetic example](demo.py). Use `locale` values `en`, `zh-CN` or `zh-TW`. Keep tokens, notes, account names, attachments and transaction IDs out of the document. The player blocks network requests and uses a hash-pinned script.
 
+Embedded hosts set `source` to `app` or `web`. Both hide the player logo. Cloud starts muted. The app calls `window.setAnnualActive(true)` after the first rendered frame and on resume to play the bundled soundtrack. It calls `window.setAnnualActive(false)` on backgrounding and exit. A manual mute lasts for this viewing. Set `invited: true` only when opening from a year-end invitation to skip the cover. A ready player sends `ready` through `YearPoster` in the App or `annual-story-ready` to the parent window on the Web. Check the iframe window before handling that signal. Neither message includes report data.
+
 The story follows the ledger’s monthly start day. It excludes transfers, excluded entries and future transactions. Fewer than 30 entries give a five-chapter trip. If a currency conversion is missing, the story keeps entry counts and hides incomplete totals.
 
 ## Private local reports
@@ -75,6 +79,7 @@ python3 tests/check_campaign.py
 node --test tests/csv.test.cjs
 npm install --no-save --ignore-scripts playwright-core@1.63.0
 node tests/browser.cjs --demo
+node tests/embedded.cjs
 node tests/campaign.cjs
 node tests/public-controls.cjs
 ~~~

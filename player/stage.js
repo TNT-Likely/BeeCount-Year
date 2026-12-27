@@ -266,7 +266,7 @@ function passArt() {
     c.font = weight + ' ' + size + 'px ' + font;
     c.fillText(s, x, y);
   }
-  textAt('B E E C O U N T', 54, 83, 24);
+  textAt(embedded ? String(R.year).split('').join(' ') : 'B E E C O U N T', 54, 83, 24);
   textAt('Nº ' + b.id, 606, 83, 24, 'Menlo,monospace', color, 'right');
   trace(
     [

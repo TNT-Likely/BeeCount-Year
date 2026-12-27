@@ -3,6 +3,8 @@ const R = JSON.parse(
   new TextDecoder().decode(Uint8Array.from(atob($('#story').textContent), (c) => c.charCodeAt(0))),
 );
 const demo = R.source === 'demo';
+const embedded = R.source === 'app' || R.source === 'web';
+root.classList.toggle('embedded', embedded);
 const requested = demo ? new URLSearchParams(location.search).get('lang') : R.locale;
 const locale = ['zh-CN', 'zh-TW'].includes(requested) ? requested : 'en';
 const english = locale === 'en';
@@ -41,6 +43,7 @@ function localize() {
     '僅含筆數、天數及心願，不含金額。',
   );
   $('#restart').textContent = L('Replay', '重新启程', '重新啟程');
+  if (embedded) $('#mapTitle').previousElementSibling.textContent = year;
   $('#mapTitle').textContent = L('Your route', '这一年的航线', '這一年的航線');
   $('.mapFoot span').textContent = demo
     ? label

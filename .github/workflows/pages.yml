@@ -40,6 +40,7 @@ jobs:
           CHROME="$(command -v google-chrome)"
           export CHROME
           node tests/browser.cjs --demo
+          node tests/embedded.cjs
           node tests/campaign.cjs
           node tests/public-controls.cjs
           STORY_LANG=zh-CN node tests/browser.cjs --demo --webgl --motion
