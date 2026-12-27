@@ -58,7 +58,7 @@ def github_link():
     )
 
 
-def template(*, extra_script="", public_site=None):
+def template(*, extra_script="", extra_style="", public_site=None):
     """Build only trusted resources. This function never opens a user data path."""
 
     def text(name):
@@ -74,6 +74,9 @@ def template(*, extra_script="", public_site=None):
         styles.append("public.css")
     if extra_script:
         code += "\n" + extra_script
+    style = "\n".join(text(name) for name in styles)
+    if extra_style:
+        style += "\n" + extra_style
     digest = base64.b64encode(hashlib.sha256(code.encode()).digest()).decode()
     mapping = {
         "YEAR": "@YEAR@",
@@ -86,7 +89,7 @@ def template(*, extra_script="", public_site=None):
         "MUSIC": asset("web.mp3"),
         "SKY": asset("clouds.webp"),
         "WORLD": asset("world.webp"),
-        "STYLE": "\n".join(text(name) for name in styles),
+        "STYLE": style,
         "LOGO": re.sub(
             "<!--.*?-->", "", (ROOT / "assets/logo.svg").read_text(), flags=re.S
         ),

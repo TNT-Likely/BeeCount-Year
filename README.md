@@ -14,6 +14,12 @@ The recording and phone screenshots come from the running player. All **1,053 en
 | --- | --- | --- |
 | ![Ticket](docs/demo/ticket.jpg) | ![Spending planets](docs/demo/gravity.jpg) | ![Finale](docs/demo/home.jpg) |
 
+## Find your planet and invite a friend
+
+[Take the three-question quiz](https://year.beejz.com/?lang=en#play) to discover one of six planets. After importing a CSV, **My planet** uses your yearly recording patterns instead. Both paths let you save a 1080 × 1440 PNG.
+
+Choose **Invite** to share the quiz, or pick a wish for **Two Stars, One Plan**. Your friend picks a wish and sees a postcard based on both choices. The postcard’s QR uses your friend’s wish for the next invitation. Links carry the language and, for a pair, one wish number. Quiz answers, personality and ledger data stay in the tab.
+
 ## Bring your own CSV
 
 [Open the independent site](https://year.beejz.com/) and choose **Import CSV**. Export one ledger from BeeCount App or Cloud, or extract `transactions.csv` from a full backup. Choose your currency, monthly start day and year. Include the previous year in the export to compare periods.
@@ -21,11 +27,11 @@ The recording and phone screenshots come from the running player. All **1,053 en
 - The site reads UTF-8 CSV with English, Simplified Chinese or Traditional Chinese headers. It accepts up to 12 MiB and 100,000 rows. A sample CSV is available in the import dialog.
 - The browser processes the file in memory. No file upload, login, local storage or analytics. Reload or choose **Clear & exit** to return to the fictional demo. The site ignores notes, accounts, tags and attachments.
 - Each story covers a single currency and uses the dates in the export. Transfers and future entries are skipped. CSV exports may lack the app’s exclusion flags, conversion amounts or full precision. Use an integrated report for reconciliation.
-- A public star map shows the year, a wish and an orbit type. Its QR and the [invitation](https://year.beejz.com/#join) both open a fresh start with no private data. The separate demo and the private CLI use a different poster that includes counts.
+- A public star map shows the year, a wish and an orbit type. Its QR opens the quiz in your language. The separate demo and the private CLI use a different poster that includes counts.
 
 | Choose a BeeCount export | Check the dates and currency | Share your star map |
 | --- | --- | --- |
-| [![Import a CSV](docs/demo/choose-en.jpg)](https://year.beejz.com/#join) | ![Review the fictional ledger](docs/demo/review-en.jpg) | [![Star map and invitation code](docs/demo/map-en.jpg)](https://year.beejz.com/#join) |
+| [![Import a CSV](docs/demo/choose-en.jpg)](https://year.beejz.com/#join) | ![Review the fictional ledger](docs/demo/review-en.jpg) | [![Star map and invitation code](docs/demo/map-en.jpg)](https://year.beejz.com/?lang=en#play) |
 
 These screens use the downloadable sample CSV. The 2025 example starts each month on the 10th. Tap the GitHub mark in the top bar to open this repository.
 
@@ -76,11 +82,12 @@ python3 demo.py
 python3 tests/check_public.py
 python3 campaign.py
 python3 tests/check_campaign.py
-node --test tests/csv.test.cjs
+node --test tests/*.test.cjs
 npm install --no-save --ignore-scripts playwright-core@1.63.0
 node tests/browser.cjs --demo
 node tests/embedded.cjs
 node tests/campaign.cjs
+node tests/social.cjs
 node tests/public-controls.cjs
 ~~~
 

@@ -272,7 +272,7 @@ async function init() {
         render();
       }
     } else {
-      if (R.source !== 'app' && !$('#sound').classList.contains('muted'))
+      if (R.source !== 'app' && !music.muted && !$('#sound').classList.contains('muted'))
         music.play().catch(() => setMuted(true));
       wake();
     }

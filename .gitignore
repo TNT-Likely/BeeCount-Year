@@ -28,6 +28,8 @@
 !/campaign/
 !/campaign/*.js
 !/campaign/site.css
+!/campaign/film.css
 !/campaign/index.html
 !/campaign/cover.jpg
-!/campaign/invite.png
+!/campaign/qr/
+!/campaign/qr/*.png

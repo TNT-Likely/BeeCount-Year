@@ -12,15 +12,19 @@ BeeCount 的离线 3D 年度账单播放器。App 和自建 Cloud 使用同一�
 
 点顶部中央的箭头可以收起或展开工具栏，保留当前章节。公开站打开时尝试自动播放配乐。如果浏览器拦截，点一下画面即可开始。点声波按钮可静音或恢复，活动站内切换语言和导入账本均保留静音状态。
 
+[三题测星球](https://year.beejz.com/?lang=zh-CN#play)可以直接玩。回答三个问题，看看你属于六种消费人格中的哪一种。导入 CSV 后，点击「我的人格」可从这一年的记账习惯生成星球。两种结果都能保存为 1080 × 1440 的海报。
+
+点击「邀请」可以分享小测。选一个跨年心愿就能发起「双星之约」，朋友选完会看到两人专属的明信片。明信片上的二维码会带着回答者的心愿邀请下一位。链接只携带语言和可选的心愿编号，答题内容、人格结果和账本数据都留在当前标签页。
+
 从蜜蜂记账 App 或 Cloud 导出单个账本的 CSV，或解压完整备份中的 transactions.csv。在[活动站](https://year.beejz.com/?lang=zh-CN)点击「导入账本」，选择文件、币种、每月起始日和年份。支持简中、繁中和英文表头的 UTF-8 CSV，上限 12 MiB、10 万行。导入框可下载虚构样例。
 
 文件仅在浏览器内存中处理。刷新或点「清除并退出」即可回到示例。按选定币种统计，跳过未来记录和转账。导出文件可能缺少不计统计标记、本位币折算或完整精度，核账请以原账本为准。
 
-活动站星图只展示年份、心愿和星球类型。邀请链接与二维码只打开新入口，不含个人数据。独立演示和私人离线版的星图另含记账天数及笔数。
+活动站星图只展示年份、心愿和星球类型。扫描星图二维码会以同一种语言打开三题小测。独立演示和私人离线版的星图另含记账天数及笔数。
 
 | 选择账本 | 核对币种和周期 | 保存星图、邀请好友 |
 | --- | --- | --- |
-| [![导入示例 CSV](docs/demo/choose-zh-CN.jpg)](https://year.beejz.com/?lang=zh-CN#join) | ![确认虚构账本的统计范围](docs/demo/review-zh-CN.jpg) | [![星图和邀请二维码](docs/demo/map-zh-CN.jpg)](https://year.beejz.com/?lang=zh-CN#join) |
+| [![导入示例 CSV](docs/demo/choose-zh-CN.jpg)](https://year.beejz.com/?lang=zh-CN#join) | ![确认虚构账本的统计范围](docs/demo/review-zh-CN.jpg) | [![星图和邀请二维码](docs/demo/map-zh-CN.jpg)](https://year.beejz.com/?lang=zh-CN#play) |
 
 以上实录使用可下载的虚构 CSV，选取 2025 年、每月 10 日起算。点击网站顶部的 GitHub 图标可直接打开本仓库。
 
@@ -85,8 +89,9 @@ python3 demo.py
 node tests/browser.cjs --demo --webgl --motion
 python3 campaign.py
 python3 tests/check_campaign.py
-node --test tests/csv.test.cjs
+node --test tests/*.test.cjs
 node tests/campaign.cjs
+node tests/social.cjs
 node tests/public-controls.cjs
 ```
 
