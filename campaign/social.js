@@ -4,7 +4,7 @@ function initSocial() {
   const dialog = el('social');
   const invitation = el('invitation');
   const pairLink = /^#pair=([012])$/;
-  const newYear = sample.year + 1;
+  const newYear = () => (current || sample).year + 1;
   let art;
   let scene = null;
   let ready = false;
@@ -130,9 +130,10 @@ function initSocial() {
     const url = el('link').value;
     try {
       await navigator.clipboard.writeText(url);
-      if (url === el('link').value) el('notice').textContent = t('Link copied', '已复制链接', '已複製連結');
+      if (invitation.open && url === el('link').value)
+        el('notice').textContent = t('Link copied', '已复制链接', '已複製連結');
     } catch {
-      if (url !== el('link').value) return;
+      if (!invitation.open || url !== el('link').value) return;
       el('link').select();
       el('notice').textContent = t('Copy the selected link', '请复制选中的链接', '請複製選取的連結');
     }
@@ -153,7 +154,7 @@ function initSocial() {
     try {
       await navigator.share({ title: 'BeeCount Year', text, url });
     } catch (e) {
-      if (e.name !== 'AbortError') el('link').select();
+      if (e.name !== 'AbortError' && invitation.open && url === el('link').value) el('link').select();
     }
   };
 
@@ -175,13 +176,30 @@ function initSocial() {
   function show(next, focus) {
     const reuseIntro = scene?.kind === 'intro' && next.kind === 'intro';
     scene = next;
+    el('universe').dataset.kind = next.kind;
     el('question').hidden = next.kind !== 'intro';
     el('result').hidden = next.kind === 'intro';
     el('posterError').hidden = true;
+    el('sendSocial').disabled = true;
+    el('sendNotice').hidden = true;
+    el('sendNotice').textContent = '';
     el('saveSocial').removeAttribute('href');
+    el('saveSocial').removeAttribute('download');
     if (!dialog.open) dialog.showModal();
+    dialog.scrollTop = 0;
     el(focus).focus({ preventScroll: true });
     if (!reuseIntro) redraw();
+  }
+
+  function posterFailed() {
+    el('saveSocial').removeAttribute('href');
+    el('sendSocial').disabled = true;
+    el('posterError').textContent = t(
+      'Image unavailable. You can still invite a friend.',
+      '图片生成失败，仍可邀请好友。',
+      '圖片產生失敗，仍可邀請好友。',
+    );
+    el('posterError').hidden = false;
   }
 
   async function makePoster(card) {
@@ -198,22 +216,58 @@ function initSocial() {
           : t('Scan to find your planet', '扫码测测你的星球', '掃碼測測你的星球');
       link.download = 'BeeCount-' + card.year + '-' + card.kind + '.png';
       link.href = art.poster({ ...card, qr, host, lang: language, scan });
+      el('sendSocial').disabled = card.kind !== 'pair';
     } catch {
-      if (scene !== card) return;
-      el('posterError').textContent = t(
-        'Image unavailable. You can still invite a friend.',
-        '图片生成失败，仍可邀请好友。',
-        '圖片產生失敗，仍可邀請好友。',
+      if (scene === card && dialog.open) posterFailed();
+    }
+  }
+
+  el('sendSocial').onclick = async () => {
+    const card = scene;
+    const button = el('sendSocial');
+    const link = el('saveSocial');
+    const notice = el('sendNotice');
+    if (!dialog.open || card?.kind !== 'pair' || button.disabled || !link.hasAttribute('href')) return;
+    button.disabled = true;
+    notice.hidden = true;
+    notice.textContent = '';
+    const status = await OrbitPostcard.send(link.href, link.download, el('activity').textContent);
+    if (scene !== card || !dialog.open) return;
+    button.disabled = false;
+    if (status === 'cancelled' || invitation.open) return;
+    if (status === 'invalid') return posterFailed();
+    if (status === 'download') {
+      link.click();
+      notice.textContent = t(
+        'Download started. Send the saved postcard to your friend.',
+        '已开始下载，保存后把明信片发给 TA 吧。',
+        '已開始下載，儲存後把明信片傳給對方吧。',
       );
-      el('posterError').hidden = false;
+    } else {
+      notice.textContent = t('Postcard shared', '明信片已分享', '明信片已分享');
+    }
+    notice.hidden = false;
+  };
+
+  function actions(primary, secondary, ...more) {
+    for (const button of dialog.querySelectorAll('.actions > *')) button.hidden = true;
+    for (const id of [primary, secondary, ...more]) {
+      const button = el(id);
+      button.hidden = false;
+      button.classList.toggle('gold', id === primary);
+      el(more.includes(id) ? 'moreActions' : 'mainActions').append(button);
     }
   }
 
   function result(card) {
+    el('answers').replaceChildren();
     const pair = card.kind === 'pair';
-    el('profileName').hidden = pair;
-    el('pairTitle').hidden = !pair;
-    const heading = pair ? 'pairTitle' : 'profileName';
+    const comparison = card.kind === 'compare';
+    const heading = { pair: 'pairTitle', compare: 'compareTitle', profile: 'profileName' }[card.kind];
+    for (const id of ['pairTitle', 'compareTitle', 'profileName']) el(id).hidden = id !== heading;
+    el('compareNames').hidden = !comparison;
+    el('motto').hidden = !card.motto;
+    el('motto').textContent = card.motto || '';
     el(heading).textContent = card.title;
     el('line').textContent = card.line;
     el('activity').textContent =
@@ -222,29 +276,72 @@ function initSocial() {
       (pair
         ? t('Two Stars, One Plan', '双星之约', '雙星之約')
         : t('Spending Personality', '消费人格', '消費人格'));
-    el('saveSocial').textContent = pair
-      ? t('Save postcard', '保存双星明信片', '儲存雙星明信片')
-      : t('Save my planet', '保存星球海报', '儲存星球海報');
     el('inviteSocial').textContent = pair
       ? t('Invite another →', '邀请下一位 →', '邀請下一位 →')
-      : t('Invite a friend →', '邀请好友 →', '邀請好友 →');
+      : t('Invite a friend', '邀请好友', '邀請好友');
     el('inviteSocial').onclick = () => invite(card.guest);
-    el('retrySocial').hidden = pair || Boolean(current);
-    el('retrySocial').textContent = t('Try again', '再测一次', '再測一次');
-    el('importSocial').textContent = current
-      ? t('Back to my year', '返回我的年报', '回到我的年報')
-      : t('Explore my CSV →', '用自己的账本看年报 →', '用自己的帳本看年報 →');
+    el('importSocial').textContent = t('See my year →', '看我的年报 →', '看我的年報 →');
+    if (pair) {
+      el('sendSocial').textContent = t('Send to my friend', '把约定发给 TA', '把約定傳給對方');
+      el('saveSocial').textContent = t('Save postcard', '保存明信片', '儲存明信片');
+      actions('sendSocial', 'saveSocial', 'inviteSocial', 'importSocial');
+    } else if (comparison) {
+      el('saveSocial').textContent = t('Save comparison', '保存对比海报', '儲存對比海報');
+      actions('saveSocial', 'inviteSocial', 'importSocial');
+    } else {
+      el('saveSocial').textContent = t('Save poster', '保存海报', '儲存海報');
+      if (current) {
+        el('quizSocial').textContent = t('Take the quiz →', '测测我有多准 →', '測測我有多準 →');
+        actions('quizSocial', 'saveSocial', 'inviteSocial', 'importSocial');
+      } else {
+        el('importSocial').textContent = t('Compare my CSV →', '用账本揭晓 →', '用帳本揭曉 →');
+        el('retrySocial').textContent = t('Try again', '再测一次', '再測一次');
+        actions('importSocial', 'saveSocial', 'inviteSocial', 'retrySocial');
+      }
+    }
     show(card, heading);
     makePoster(card);
   }
 
   function profile(index, ledger) {
-    const { name, line } = OrbitPersonality.profile(index, language);
+    const { name, line, motto } = OrbitPersonality.profile(index, language);
     const label = ledger
       ? t('My year in spending', '来自年度账本', '來自年度帳本')
       : t('My three answers', '来自三题小测', '來自三題小測');
     el('match').textContent = label;
-    result({ kind: 'profile', index, title: name, line, label, year: ledger ? current.year : sample.year });
+    result({
+      kind: 'profile',
+      index,
+      title: name,
+      line,
+      motto,
+      label,
+      year: ledger ? current.year : sample.year,
+    });
+  }
+
+  function compare(guess) {
+    const actual = OrbitPersonality.fromStory(current);
+    const names = [guess, actual].map((id) => OrbitPersonality.profile(id, language).name);
+    const labels = [t('My guess', '我以为的我', '我以為的我'), t('My ledger', '账本里的我', '帳本裡的我')];
+    const label = t('Planet quiz × My year', '三题小测 × 年度账本', '三題小測 × 年度帳本');
+    const title =
+      guess === actual
+        ? t('Could you guess yours too?', '你也能猜中自己吗？', '你也能猜中自己嗎？')
+        : t('Which one feels more like me?', '你觉得我更像哪一个？', '你覺得我更像哪一個？');
+    const line = OrbitPersonality.compare(guess, actual, language);
+    const columns = names.map((name, i) => {
+      const column = document.createElement('div');
+      const caption = document.createElement('span');
+      caption.textContent = labels[i];
+      const value = document.createElement('b');
+      value.textContent = name;
+      column.append(caption, value);
+      return column;
+    });
+    el('compareNames').replaceChildren(...columns);
+    el('match').textContent = label;
+    result({ kind: 'compare', guess, actual, year: current.year, title, line, label, names, labels });
   }
 
   function quiz() {
@@ -262,8 +359,10 @@ function initSocial() {
       );
       buttons('answers', choices, 'answer', (i) => {
         answers.push(i);
-        if (answers.length === questions.length) profile(OrbitPersonality.fromAnswers(answers), false);
-        else ask();
+        if (answers.length < questions.length) return ask();
+        const guess = OrbitPersonality.fromAnswers(answers);
+        if (current) compare(guess);
+        else profile(guess, false);
       });
       show({ kind: 'intro' }, 'prompt');
     }
@@ -273,7 +372,7 @@ function initSocial() {
   function pair(sender) {
     const choices = wishes();
     el('activity').textContent = t('New Year invitation', '朋友的跨年邀请', '朋友的跨年邀請');
-    el('progress').textContent = newYear;
+    el('progress').textContent = newYear();
     el('prompt').textContent = t(
       'Our first treat of the year. What should it be?',
       '新年的第一笔快乐预算，\n咱俩花在哪儿？',
@@ -295,14 +394,23 @@ function initSocial() {
       });
       el('match').replaceChildren(picks[0], ' × ', picks[1]);
       const label = choices[sender] + '   ×   ' + choices[guest];
-      result({ kind: 'pair', sender, guest, title, line, label, year: newYear });
+      result({ kind: 'pair', sender, guest, title, line, label, year: newYear() });
     });
     show({ kind: 'intro' }, 'prompt');
   }
 
   el('quiz').onclick = () => (current ? profile(OrbitPersonality.fromStory(current), true) : quiz());
   el('retrySocial').onclick = quiz;
+  el('quizSocial').onclick = quiz;
   el('importSocial').onclick = () => {
+    if (!current && scene?.kind === 'profile') {
+      // Keep the quiz open underneath the file picker so cancelling restores this result.
+      const profile = scene;
+      showImport(() => {
+        if (dialog.open && scene === profile) compare(profile.index);
+      });
+      return;
+    }
     dialog.close();
     if (!current) showImport();
   };
@@ -313,7 +421,19 @@ function initSocial() {
     el('saveSocial').removeAttribute('download');
     el('inviteSocial').onclick = null;
     el('answers').replaceChildren();
-    for (const id of ['activity', 'profileName', 'match', 'pairTitle', 'line']) el(id).textContent = '';
+    el('sendSocial').disabled = true;
+    for (const id of [
+      'activity',
+      'profileName',
+      'match',
+      'pairTitle',
+      'line',
+      'motto',
+      'compareNames',
+      'compareTitle',
+      'sendNotice',
+    ])
+      el(id).textContent = '';
     el('stars').width = 0;
     if (location.hash === '#play' || pairLink.test(location.hash))
       history.replaceState(null, '', location.href.split('#')[0]);

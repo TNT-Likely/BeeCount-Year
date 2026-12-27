@@ -30,7 +30,7 @@
   </div>
 </header>
 <main id="view"></main>
-<dialog id="import">
+<dialog id="import" aria-labelledby="heading">
   <button class="close" type="button">×</button>
   <small id="eyebrow"></small><h1 id="heading"></h1>
   <p id="privacy"></p>
@@ -66,18 +66,24 @@
       <div class="picks" id="answers"></div>
     </div>
     <div id="result" hidden>
+      <div id="compareNames" hidden></div>
       <div id="match"></div>
       <h1 id="profileName" tabindex="-1"></h1>
       <h1 id="pairTitle" tabindex="-1"></h1>
+      <h1 id="compareTitle" tabindex="-1" hidden></h1>
       <p id="line"></p>
-      <div class="actions">
-        <a class="gold" id="saveSocial" download></a>
+      <strong id="motto" hidden></strong>
+      <div class="actions" id="mainActions">
+        <button id="sendSocial" disabled hidden></button>
+        <button id="quizSocial" hidden></button>
+        <a id="saveSocial" download></a>
         <button id="inviteSocial"></button>
       </div>
-      <div class="actions">
+      <div class="actions" id="moreActions">
         <button id="retrySocial"></button>
         <button id="importSocial"></button>
       </div>
+      <p role="status" id="sendNotice" hidden></p>
       <p role="alert" id="posterError" hidden></p>
     </div>
   </section>

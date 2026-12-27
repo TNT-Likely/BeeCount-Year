@@ -28,6 +28,7 @@
 !/campaign/
 !/campaign/*.js
 !/campaign/site.css
+!/campaign/film.css
 !/campaign/index.html
 !/campaign/cover.jpg
 !/campaign/qr/

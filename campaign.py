@@ -100,11 +100,19 @@ def build_campaign():
     extra = "\n".join(
         [
             profiles,
+            (DIR / "discoveries.js").read_text(),
+            (DIR / "timeline.js").read_text(),
             f"const playCodes = {json.dumps(play_codes)};",
-            (DIR / "public-player.js").read_text().replace("@HOST@", PUBLIC_HOST),
+            (DIR / "public-player.js").read_text(),
+            (DIR / "finale.js").read_text(),
+            (DIR / "film.js").read_text(),
         ]
+    ).replace("@HOST@", PUBLIC_HOST)
+    player = template(
+        extra_script=extra,
+        extra_style=(DIR / "film.css").read_text(),
+        public_site="campaign",
     )
-    player = template(extra_script=extra, public_site="campaign")
     # Include the two large textures only once in the downloadable HTML.
     world = b64((ROOT / "assets/world.webp").read_bytes())
     sky = b64((ROOT / "assets/clouds.webp").read_bytes())
@@ -117,6 +125,7 @@ def build_campaign():
             (DIR / "csv.js").read_text(),
             profiles,
             social_art(),
+            (DIR / "postcard.js").read_text(),
             f"const inviteCodes = {json.dumps(codes)};",
             (DIR / "social.js").read_text().replace("@HOST@", PUBLIC_HOST),
             (DIR / "site.js").read_text().replace("@CSV@", b64(sample_csv())),

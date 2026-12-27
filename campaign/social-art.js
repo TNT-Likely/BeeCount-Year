@@ -128,13 +128,41 @@ function blackHole() {
   flush();
 }
 
-function paint({ kind, sender, guest, index }) {
+function paintProfile(index, x, y, radius) {
+  X = x;
+  Y = y;
+  U = radius;
+  switch (index) {
+    case 0:
+      return comet();
+    case 2:
+      return sun();
+    case 3:
+      return ringedPlanet(X, Y, U, sea);
+    case 4:
+      return newborn();
+    case 5:
+      return blackHole();
+    default:
+      return ringedPlanet(X, Y, U, gold);
+  }
+}
+
+const columns = [0.27, 0.73];
+
+function paint({ kind, sender, guest, index, guess, actual }) {
   if (!tex) readMap();
   X = W * 0.5;
   Y = H * 0.302;
   U = min(W / 5.5, H * 0.164);
   mobile = W < 490;
   background();
+  if (kind === 'compare') {
+    const radius = min(W * 0.095, H * 0.067);
+    paintProfile(guess, W * columns[0], H * 0.24, radius);
+    paintProfile(actual, W * columns[1], H * 0.24, radius);
+    return;
+  }
   if (kind === 'pair') {
     const radius = min(W / 6.95, H * 0.116);
     const left = wishes[sender],
@@ -148,23 +176,7 @@ function paint({ kind, sender, guest, index }) {
     ray(W * 0.5, H * 0.297, radius * 0.56, '#ffd995', 1.4);
     return;
   }
-  if (kind === 'profile') {
-    switch (index) {
-      case 0:
-        return comet();
-      case 1:
-        return ringedPlanet(X, Y, U, gold);
-      case 2:
-        return sun();
-      case 3:
-        return ringedPlanet(X, Y, U, sea);
-      case 4:
-        return newborn();
-      case 5:
-        return blackHole();
-    }
-  }
-  ringedPlanet(X, Y, U, gold);
+  paintProfile(kind === 'profile' ? index : 1, X, Y, U);
 }
 
 function draw(scene) {
@@ -179,18 +191,34 @@ function draw(scene) {
 }
 
 // Balance two lines at a word or CJK character boundary, keeping punctuation on the preceding line.
-function caption(text, english) {
-  c.font = '400 17px "Avenir Next","PingFang SC","Microsoft YaHei",sans-serif';
-  if (c.measureText(text).width <= 456) return [text];
-  const parts = english ? text.split(' ') : text.match(/.[，。、！？；：]?/gu);
+function caption(text, english, y, quote = false) {
+  c.font = quote
+    ? '600 20px "Songti SC","STSong","Noto Serif CJK SC",serif'
+    : '400 17px "Avenir Next","PingFang SC","Microsoft YaHei",sans-serif';
+  const parts = english ? text.split(' ') : text.match(/.[，。、！？；：」”]?/gu);
   const space = english ? ' ' : '';
-  let cut = 1;
-  while (cut < parts.length - 1 && parts.slice(0, cut).join(space).length < text.length / 2) cut++;
-  return [parts.slice(0, cut).join(space), parts.slice(cut).join(space)];
+  let rows = [text];
+  let width = c.measureText(text).width;
+  if (width > 456) {
+    for (let i = 1; i < parts.length; i++) {
+      const left = parts.slice(0, i).join(space);
+      const right = parts.slice(i).join(space);
+      const longest = max(c.measureText(left).width, c.measureText(right).width);
+      if (longest < width) {
+        width = longest;
+        rows = [left, right];
+      }
+    }
+  }
+  rows.forEach((row, i) => {
+    const center = y + (i - (rows.length - 1) / 2) * (quote ? 27 : 25);
+    if (quote) txt(row, 270, center, 20, '#ffd695', 600, 'serif', 'center', 456);
+    else txt(row, 270, center, 17, '#d2dcec', 400, 'sans', 'center', 456);
+  });
 }
 
 function poster(scene) {
-  const { year, title, line, label, qr, host, lang, kind, scan } = scene;
+  const { year, title, line, label, qr, host, lang, kind, scan, names, labels, motto } = scene;
   const saved = { c, W, H, D, X, Y, U, mobile, ink };
   const paper = make(1080, 1440);
   try {
@@ -208,14 +236,27 @@ function poster(scene) {
     const pair = english ? 'Two Stars, One Plan' : traditional ? '雙 星 之 約' : '双 星 之 约';
     const profile = english ? 'Spending Personality' : traditional ? '消 費 人 格' : '消 费 人 格';
     const brand = english ? 'A Year in Orbit' : traditional ? '一 筆 一 光 年' : '一 笔 一 光 年';
-    const heading = String(year).split('').join(' ') + '    /    ' + (kind === 'pair' ? pair : profile);
-    txt(heading, 270, 55, 15, '#ffda98', 600, 'serif');
-    txt(label, 270, 377, 18, '#ffcf89', 500, 'sans', 'center', 450);
-    txt(title, 270, 431, 34, '#fff0d4', 600, 'serif', 'center', 466);
-    const rows = caption(line, english);
-    rows.forEach((text, i) => {
-      txt(text, 270, 489 + (i - (rows.length - 1) / 2) * 25, 17, '#d2dcec', 400, 'sans', 'center', 456);
-    });
+    const source = kind === 'compare' ? label : kind === 'pair' ? pair : profile;
+    const heading = String(year).split('').join(' ') + '    /    ' + source;
+    txt(heading, 270, 55, 15, '#ffda98', 600, 'serif', 'center', 460);
+    if (kind === 'compare') {
+      columns.forEach((position, i) => {
+        const x = round(position * W);
+        txt(labels[i], x, 268, 16, '#c4d6ed', 500, 'sans', 'center', 210);
+        txt(names[i], x, 305, 25, '#ffdc9d', 600, 'serif', 'center', 216);
+      });
+      txt(title, 270, 396, 33, '#fff0d4', 600, 'serif', 'center', 466);
+      caption(line, english, 464);
+    } else if (kind === 'profile' && motto) {
+      txt(label, 270, 342, 16, '#ffcf89', 500, 'sans', 'center', 450);
+      txt(title, 270, 388, 35, '#fff0d4', 600, 'serif', 'center', 466);
+      caption(line, english, 441);
+      caption(traditional ? '「' + motto + '」' : '“' + motto + '”', english, 504, true);
+    } else {
+      txt(label, 270, 377, 18, '#ffcf89', 500, 'sans', 'center', 450);
+      txt(title, 270, 431, 34, '#fff0d4', 600, 'serif', 'center', 466);
+      caption(line, english, 489);
+    }
 
     trace(
       [

@@ -43,6 +43,7 @@ jobs:
           node tests/embedded.cjs
           node tests/campaign.cjs
           node tests/social.cjs
+          node tests/cut.cjs
           node tests/public-controls.cjs
           STORY_LANG=zh-CN node tests/browser.cjs --demo --webgl --motion
           STORY_LANG=zh-TW node tests/browser.cjs --demo --webgl --motion

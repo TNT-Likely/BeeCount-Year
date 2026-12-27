@@ -1,4 +1,5 @@
 const el = (id) => document.getElementById(id);
+const header = document.querySelector('header');
 const languages = ['en', 'zh-CN', 'zh-TW'];
 const chosen = new URLSearchParams(location.search).get('lang');
 let language = languages.includes(chosen) ? chosen : 'en';
@@ -9,7 +10,8 @@ const template = from64(el('storyTemplate').content.textContent)
   .replace('@SKY@', el('cloud').src.split(',')[1]);
 const sample = JSON.parse(from64(el('sample').content.textContent));
 let playMusic = true,
-  folded = false;
+  folded = false,
+  filmOpen = false;
 let data = null,
   preview = null,
   current = null,
@@ -53,7 +55,6 @@ function translate() {
     shortImport: current ? 'Clear' : 'CSV',
     invite: t('Invite', '邀请', '邀請'),
     eyebrow: t('On this device only', '仅在本机处理', '僅在本機處理'),
-    heading: t('Turn your year into stars', '把这一年变成星空', '把這一年變成星空'),
     privacy: t(
       'Your CSV stays in this tab. No sign-in, no upload. Reload or clear the story to remove it.',
       '文件只在当前标签页处理，不用登录，不上传。刷新或清除即可退出。',
@@ -66,7 +67,6 @@ function translate() {
       '單一帳本 · UTF-8 · 最大 12 MiB',
     ),
     example: t('Get a sample CSV', '下载示例 CSV', '下載範例 CSV'),
-    try: t('Explore the demo →', '先玩示例 →', '先看範例 →'),
     how: t('Where do I find my CSV?', '如何获取 CSV？', '如何取得 CSV？'),
     export: t(
       'Export transactions as CSV from BeeCount App or Cloud. Select one ledger and include last year for comparison. A full backup also contains transactions.csv. Unzip it first.',
@@ -76,7 +76,6 @@ function translate() {
     currencyLabel: t('Currency', '币种', '幣種'),
     cycleLabel: t('Start day', '每月起始日', '每月起始日'),
     yearLabel: t('Year', '年份', '年份'),
-    create: t('Make my orbit →', '生成我的星球 →', '產生我的星球 →'),
     replace: t('Choose another file', '重选文件', '重選檔案'),
     limits: t(
       'Only this currency is counted. Transfers and future entries are skipped. Standard CSV exports omit exclusion flags and conversions, so totals can differ from the app.',
@@ -90,6 +89,8 @@ function translate() {
   el('openImport').ariaLabel = labels.importLabel;
 }
 function play() {
+  filmOpen = false;
+  header.hidden = folded;
   translate();
   const story = { ...(current || sample), locale: language, playMusic, folded };
   const frame = document.createElement('iframe');
@@ -119,8 +120,26 @@ function discard() {
   for (const name of ['currency', 'year']) el(name).replaceChildren();
   error();
 }
-function showImport() {
+function showImport(reveal) {
+  if (el('import').open) return;
   discard();
+  el('heading').textContent = reveal
+    ? t('Meet your ledger twin', '看看账本里的我', '看看帳本裡的我')
+    : t('Turn your year into stars', '把这一年变成星空', '把這一年變成星空');
+  el('try').textContent = reveal
+    ? t('Back to my quiz', '返回小测结果', '回到小測結果')
+    : t('Explore the demo →', '先玩示例 →', '先看範例 →');
+  el('create').textContent = reveal
+    ? t('Reveal both planets →', '揭晓两颗星球 →', '揭曉兩顆星球 →')
+    : t('Make my orbit →', '生成我的星球 →', '產生我的星球 →');
+  el('create').onclick = () => {
+    if (!preview || !el('import').open) return;
+    current = preview;
+    discard();
+    el('import').close();
+    play();
+    reveal?.();
+  };
   el('import').showModal();
 }
 function refresh() {
@@ -208,7 +227,11 @@ el('lang').onchange = () => {
   play();
 };
 for (const btn of document.querySelectorAll('.close')) btn.onclick = () => btn.closest('dialog').close();
-el('import').onclose = discard;
+el('import').onclose = () => {
+  if (el('import').open) return;
+  el('create').onclick = null;
+  discard();
+};
 el('try').onclick = () => el('import').close();
 el('file').onchange = (e) => readFile(e.target.files[0]);
 el('drop').ondragover = (e) => {
@@ -231,13 +254,6 @@ for (let i = 1; i <= 28; i++) el('cycle').add(new Option(String(i), String(i)));
 el('currency').onchange = el('cycle').onchange = options;
 el('year').onchange = refresh;
 el('replace').onclick = discard;
-el('create').onclick = () => {
-  if (!preview) return;
-  current = preview;
-  discard();
-  el('import').close();
-  play();
-};
 el('example').onclick = () => {
   const link = document.createElement('a');
   link.download = 'BeeCount-sample.csv';
@@ -246,11 +262,16 @@ el('example').onclick = () => {
 };
 const social = initSocial();
 window.addEventListener('message', (e) => {
-  if (e.source !== el('view').firstElementChild?.contentWindow) return;
+  const player = el('view').firstElementChild?.contentWindow;
+  if (!player || e.source !== player) return;
   if (e.data === 'enable-music' || e.data === 'mute-music') playMusic = e.data === 'enable-music';
   if (e.data === 'hide-top' || e.data === 'show-top') {
     folded = e.data === 'hide-top';
-    document.querySelector('header').hidden = folded;
+    header.hidden = folded || filmOpen;
+  }
+  if (e.data === 'enter-film' || e.data === 'exit-film') {
+    filmOpen = e.data === 'enter-film';
+    header.hidden = folded || filmOpen;
   }
   if (e.data === 'invite') social.invite();
   if (e.data === 'import' && !current) showImport();
@@ -271,4 +292,7 @@ window.addEventListener('pageshow', (e) => {
 });
 play();
 social.openLink();
-window.addEventListener('hashchange', social.openLink);
+window.addEventListener('hashchange', () => {
+  el('view').firstElementChild?.contentWindow?.postMessage('pause-film', '*');
+  social.openLink();
+});

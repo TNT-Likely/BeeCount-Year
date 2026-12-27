@@ -5,7 +5,9 @@ const vm = require('node:vm');
 const { parseCsv, csvStory } = require('../campaign/csv.js');
 
 const source = readFileSync(require.resolve('../campaign/personality.js'), 'utf8');
-const { questions, profile, fromStory, fromAnswers } = vm.runInNewContext(source + '\nOrbitPersonality');
+const { questions, profile, compare, fromStory, fromAnswers } = vm.runInNewContext(
+  source + '\nOrbitPersonality',
+);
 const names = ['深夜彗星', '土星收藏家', '恒星守望者', '蓝色旅行家', '新生行星', '快乐黑洞'];
 
 test('the same six IDs and three questions have complete copy in all campaign languages', () => {
@@ -25,14 +27,44 @@ test('the same six IDs and three questions have complete copy in all campaign la
     }
     const results = names.map((_, id) => profile(id, lang));
     assert.equal(new Set(results.map((result) => result.name)).size, names.length);
-    for (const { name, line } of results) {
+    assert.equal(new Set(results.map((result) => result.motto)).size, names.length);
+    for (const { name, line, motto } of results) {
       assert.match(name, script);
       assert.match(line, script);
+      assert.match(motto, script);
+      assert.ok(line.length <= (lang === 'en' ? 70 : 26), line);
+      assert.ok(motto.length <= (lang === 'en' ? 54 : 20), motto);
     }
   }
+  assert.equal(profile(2, 'zh-CN').motto, '生活可以有意外，余额必须有交代。');
+  assert.equal(profile(5, 'zh-CN').motto, '钱只是换了一种方式陪在我身边。');
+  assert.equal(profile(2, 'zh-TW').motto, '生活可以有意外，餘額必須有交代。');
+  assert.equal(profile(5, 'zh-TW').motto, '錢只是換了一種方式陪在我身邊。');
   assert.equal(profile(3, 'zh-TW').name, '藍色旅行家');
   assert.deepEqual(profile(0, 'unknown'), profile(0, 'en'));
   assert.deepEqual(questions(), questions('en'));
+});
+
+test('quiz and ledger comparisons have a distinct short title for every ordered pair', () => {
+  for (const [lang, matched, different] of [
+    ['en', /^Called it/, /^I thought I was .+, but my ledger says /],
+    ['zh-CN', /^猜中了/, /^我以为自己是.+，账本却说/],
+    ['zh-TW', /^猜中了/, /^我以為自己是.+，帳本卻說/],
+  ]) {
+    const titles = new Set();
+    for (const guess of names.keys()) {
+      for (const actual of names.keys()) {
+        const title = compare(guess, actual, lang);
+        assert.match(title, guess === actual ? matched : different);
+        assert.ok(title.length <= (lang === 'en' ? 80 : 30), title);
+        titles.add(title);
+      }
+    }
+    assert.equal(titles.size, names.length ** 2);
+  }
+  assert.equal(compare(2, 5, 'zh-CN'), '我以为自己是自律达人，账本却说一杯奶茶就能把我拐走。');
+  assert.equal(compare(2, 5, 'zh-TW'), '我以為自己是自律達人，帳本卻說一杯珍奶就能把我拐走。');
+  assert.equal(compare(2, 5, 'unknown'), compare(2, 5, 'en'));
 });
 
 test('all 27 paths are repeatable and each result is reachable on four or five paths', () => {
@@ -113,4 +145,6 @@ test('incomplete inputs fall back to a new planet', () => {
     assert.equal(fromStory(invalid), 4);
   }
   assert.deepEqual(profile(99, 'en'), profile(4, 'en'));
+  assert.equal(compare(99, 0, 'en'), compare(4, 0, 'en'));
+  assert.equal(compare(0, { name: 'PRIVATE' }, 'en'), compare(0, 4, 'en'));
 });

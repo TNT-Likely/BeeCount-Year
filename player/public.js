@@ -1,5 +1,5 @@
-// Loaded only by the two public websites. App playback is managed by its foreground lifecycle.
-(() => {
+// Loaded only by the two public websites. The embedded host bundle remains opt-in.
+const publicAudio = (() => {
   const hosted = !demo && self !== parent;
   const notifyHost = (action) => {
     if (hosted) parent.postMessage(action, '*');
@@ -29,25 +29,32 @@
   // A blocked play() is normal on a first visit. Never retry a deliberate mute.
   const sound = $('#sound');
   let wanted = R.playMusic !== false && !(demo && location.hash === '#silent');
+  let level = 0.4;
+  let filmSuspended = false;
   const start = async (manual = false) => {
-    if (!wanted || document.hidden || !music.paused) return;
+    if (!wanted || filmSuspended || document.hidden || !music.paused) return;
     try {
-      music.volume = 0.4;
+      music.volume = level;
+      music.muted = false;
       await music.play();
-      if (wanted && !document.hidden) setMuted(false);
+      if (wanted && !filmSuspended && !document.hidden) setMuted(false);
     } catch (error) {
-      if (!music.paused) return;
+      if (music.muted || !music.paused) return;
       setMuted(true);
       if (manual && error.name !== 'AbortError')
         note(L('Tap to try music again.', '轻点配乐按钮重试', '輕點配樂按鈕重試'));
     }
   };
   sound.onclick = () => {
-    wanted = music.paused;
+    wanted = !wanted;
     notifyHost(wanted ? 'enable-music' : 'mute-music');
-    if (wanted) start(true);
-    else {
+    if (wanted) {
+      music.muted = filmSuspended;
+      setMuted(false);
+      start(true);
+    } else {
       music.pause();
+      music.muted = true;
       setMuted(true);
     }
   };
@@ -78,4 +85,16 @@
   });
   window.addEventListener('pageshow', () => start());
   start();
+
+  // The film can suspend or fade audio without changing the visitor's preference.
+  return {
+    update(playing, gain = 1) {
+      filmSuspended = !playing;
+      level = 0.4 * clamp(gain);
+      if (music.volume !== level) music.volume = level;
+      music.muted = filmSuspended || !wanted;
+      if (!playing || !wanted) music.pause();
+      else start();
+    },
+  };
 })();
